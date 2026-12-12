@@ -15,6 +15,9 @@ _(none: claim from Ready)_
 
 ## Done (newest first; keep the last 20)
 
+- 2026-12-12 **WoltValue project entry and download page at kevinsstuff.com/woltvalue/** (ff14bcf): [deploy 48978108457](https://github.com/Fearce/kevinsstuff/actions/runs/48978108457) passed.
+  - Checked live: page, zip and screenshots return 200 and match the WoltValue build byte for byte, the project card shows on the home page (9 projects), `www` redirects.
+
 - 2026-11-03 **Portfolio content, multi-screen demo clips and live verification of kevinsstuff.com** (22849b4, Quill Pebblecap): [deploy 41734686809](https://github.com/Fearce/kevinsstuff/actions/runs/41734686809) passed.
   - Checked live on apex and www (www redirects): 8 clips play, 0.5×/0.25× speeds apply, Info lists show and all 4 outbound links return 200. First view about 80 KB.
 
