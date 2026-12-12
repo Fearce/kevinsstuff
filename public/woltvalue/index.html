@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoltValue: what the fries and drink in a Wolt meal really cost</title>
+<meta name="description" content="A browser extension for wolt.com that shows the menu-part price of every combo meal (meal price minus the main item) and what you pay per calorie.">
+<style>
+  :root {
+    --paper: #f7f4ed;
+    --paper-2: #efeadf;
+    --ink: #1d2623;
+    --ink-2: #55615c;
+    --line: #ded7c7;
+    --cheap: #0a6b58;
+    --cheap-bg: #dcefe8;
+    --accent: #14352f;
+    --accent-hover: #1c4a41;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  main { max-width: 64rem; margin: 0 auto; padding: 4rem 1.5rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 3.5rem; align-items: start; }
+  h1 { font: 600 2.75rem/1.05 var(--serif); letter-spacing: -.01em; margin: 0 0 1.25rem; }
+  h1 i { font-weight: 500; }
+  .lede { font-size: 1.1875rem; margin: 0 0 .75rem; max-width: 34rem; }
+  .sum { color: var(--ink-2); margin: 0 0 2rem; max-width: 34rem; }
+  .download { display: inline-flex; align-items: center; gap: .6rem; background: var(--accent); color: #f4efe3; text-decoration: none; font: 600 1rem/1 var(--sans); padding: .95rem 1.35rem; border-radius: 999px; }
+  .download:hover { background: var(--accent-hover); }
+  .download:focus-visible { outline: 3px solid var(--cheap-bg); outline-offset: 2px; }
+  .meta { color: var(--ink-2); font-size: .875rem; margin: .8rem 0 0; }
+  section { border-top: 1px solid var(--line); margin-top: 2.25rem; padding-top: 1.5rem; max-width: 34rem; }
+  h2 { font: 600 .75rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 1rem; }
+  ol, ul { margin: 0; padding-left: 1.25rem; }
+  li { margin-bottom: .55rem; }
+  ol li::marker { color: var(--cheap); font-weight: 700; }
+  code { font: 600 .9em ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--paper-2); padding: .1em .35em; border-radius: 4px; }
+  .example { background: var(--paper-2); border-radius: 8px; padding: .8rem 1rem; margin: 0 0 1rem; }
+  .example b { color: var(--cheap); }
+  figure { margin: 0; position: sticky; top: 2rem; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px rgba(20, 53, 47, .12), 0 14px 34px rgba(20, 53, 47, .14); }
+  figcaption { color: var(--ink-2); font-size: .8125rem; margin-top: .75rem; }
+  .fine { color: var(--ink-2); font-size: .875rem; }
+  @media (max-width: 52rem) {
+    main { grid-template-columns: 1fr; padding-top: 2.5rem; gap: 2rem; }
+    figure { position: static; max-width: 22rem; }
+    h1 { font-size: 2.25rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Wolt<i>Value</i></h1>
+    <p class="lede">Which meal has the cheapest fries and drink? On a Wolt menu, WoltValue shows what each combo meal costs on top of its main item, and what you pay per calorie.</p>
+    <p class="sum">A 9-nugget meal and a cheeseburger meal both come with fries and a drink, but the price of that part can differ by tens of kroner. This puts them side by side.</p>
+    <a class="download" href="WoltValue.zip" download>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      Download WoltValue
+    </a>
+    <p class="meta">Version 0.2.0 · zip, 38 KB · Chrome, Edge, Brave or any Chromium browser, on a computer</p>
+
+    <section>
+      <h2>Install (a minute)</h2>
+      <ol>
+        <li>Unzip the download. You get a folder called <strong>WoltValue</strong>; keep it somewhere it can stay.</li>
+        <li>Open <code>chrome://extensions</code> (in Edge: <code>edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
+        <li>Click <strong>Load unpacked</strong> and pick the <strong>WoltValue</strong> folder.</li>
+        <li>Open a restaurant on wolt.com, for example Burger King or McDonald's, and click the <strong>WoltValue</strong> button at the bottom left.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>What it shows</h2>
+      <p class="example">Whopper Meal 119 kr − Whopper 78 kr = <b>41 kr</b> for medium fries and a medium Coke. Chicken Nuggets x9 Meal 101 kr − 9 nuggets 69 kr = <b>32 kr</b>.</p>
+      <ul>
+        <li>Every meal on the menu, sorted by menu part, with the cheapest and the priciest marked.</li>
+        <li>Whole-meal calories, plus price per 100 kcal for the menu part and for the whole meal.</li>
+        <li>Click a meal to compare every side and drink choice: what it adds, the menu part you would pay and its calories.</li>
+        <li>Calories for Burger King, McDonald's and MAX in Denmark. Missing a number, or disagree with one? Click it and type your own; it is remembered for that chain.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Updating</h2>
+      <p>Download the newest zip, unzip it over the old folder and press the reload arrow on WoltValue in <code>chrome://extensions</code>.</p>
+    </section>
+
+    <section class="fine">
+      <p>WoltValue only runs on wolt.com, reads the menu you are already looking at and sends nothing anywhere; your own calorie numbers stay in your browser. Calories are the chains' published nutrition declarations and can lag behind recipe changes. Not affiliated with Wolt.</p>
+    </section>
+  </div>
+  <figure>
+    <img src="woltvalue-panel.webp" width="660" height="900" alt="The WoltValue panel on a Burger King menu: meals sorted by menu part with whole-meal calories, and the Whopper Meal opened to compare fries and onion rings.">
+    <figcaption>The Whopper Meal opened: every side with its menu part, calories and price per 100 kcal.</figcaption>
+  </figure>
+</main>
+</body>
+</html>

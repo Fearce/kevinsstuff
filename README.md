@@ -46,6 +46,8 @@ Docs and README edits don't trigger a deploy.
 
 ## Also in this repository
 
+[`public/woltvalue`](public/woltvalue) is WoltValue's download page and zip, served at [kevinsstuff.com/woltvalue](https://kevinsstuff.com/woltvalue/); it is copied from `dist/site` of the WoltValue repository (`npm run release` there), so refresh it from there rather than editing it here.
+
 [`apps/guildpolls`](apps/guildpolls/README.md) runs [guildpolls.kevinsstuff.com](https://guildpolls.kevinsstuff.com), the guild's poll site (Node 22 + SQLite in its own container), with its own workflow and deploy key.
 
 ## Work board

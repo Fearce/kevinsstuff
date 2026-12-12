@@ -233,6 +233,35 @@
         "Server-authoritative online leaderboard",
         "Three battle speeds and two evolving player spells"
       ]
+    },
+    {
+      "slug": "woltvalue",
+      "name": "WoltValue",
+      "tagline": "What the fries and drink in a Wolt meal really cost.",
+      "description": "A browser extension for wolt.com. A combo meal is priced as one number, so it is hard to see which meal gives you the cheapest fries and drink. WoltValue subtracts the main item from the meal price, ranks every meal by what is left and adds the price per calorie.",
+      "tags": [
+        "Chrome extension",
+        "JavaScript",
+        "Manifest V3"
+      ],
+      "category": "Tool",
+      "year": "2026",
+      "links": {
+        "live": "https://kevinsstuff.com/woltvalue/"
+      },
+      "media": {
+        "type": "image",
+        "src": "/media/woltvalue/woltvalue.webp",
+        "alt": "The WoltValue panel on a Burger King menu: meals sorted by menu part with whole-meal calories, and the Whopper Meal opened to compare fries and onion rings."
+      },
+      "order": 9,
+      "features": [
+        "Menu part = meal price minus the main item bought alone, for every combo on the menu",
+        "Cheapest and priciest menu part marked; sort by price, calories or price per 100 kcal",
+        "Open a meal to compare every side and drink choice",
+        "Calories for Burger King, McDonald's and MAX in Denmark, with your own numbers on top",
+        "Runs only on wolt.com and sends nothing anywhere"
+      ]
     }
   ]
 }
