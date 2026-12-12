@@ -48,6 +48,8 @@ Docs and README edits don't trigger a deploy.
 
 [`public/woltvalue`](public/woltvalue) is WoltValue's download page and zip, served at [kevinsstuff.com/woltvalue](https://kevinsstuff.com/woltvalue/); it is copied from `dist/site` of the WoltValue repository (`npm run release` there), so refresh it from there rather than editing it here.
 
+[`public/voiceleveler`](public/voiceleveler) is Voice Leveler's download page, zips, signed `latest.json` and exes, served at [kevinsstuff.com/voiceleveler](https://kevinsstuff.com/voiceleveler/). The app updates itself from that folder. It is written by `node tools/voice-leveler-release/publish.cjs <build folder>` in the Discord-Voice-Normalizer repository, so publish new versions from there rather than editing the folder by hand; each release is a commit here, and the deploy puts it live.
+
 [`apps/guildpolls`](apps/guildpolls/README.md) runs [guildpolls.kevinsstuff.com](https://guildpolls.kevinsstuff.com), the guild's poll site (Node 22 + SQLite in its own container), with its own workflow and deploy key.
 
 ## Work board
