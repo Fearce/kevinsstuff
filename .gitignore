@@ -4,3 +4,4 @@ dist/
 .env*
 .DS_Store
 docs/prototypes/
+__pycache__/
