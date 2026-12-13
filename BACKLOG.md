@@ -15,6 +15,8 @@ _(none: claim from Ready)_
 
 ## Done (newest first; keep the last 20)
 
+- 2026-12-13 **Voice Leveler 1.2.1 released at kevinsstuff.com/voiceleveler/** (e541e2c, Fader Mossbottom): [deploy 49170133323](https://github.com/Fearce/kevinsstuff/actions/runs/49170133323) passed; `publish.cjs finish` read 1.2.1 (245248 bytes) from the live `latest.json` and mirrored it to the legacy feed.
+
 - 2026-12-12 **Voice Leveler hosted at kevinsstuff.com/voiceleveler/** (f8f8421, owner direction): [deploy 48997849749](https://github.com/Fearce/kevinsstuff/actions/runs/48997849749) passed; the page, zip and signed `latest.json` serve 1.2.0 and the zip's exe matches the signed SHA-256; the owner's installed 1.1.1 updated itself and then read "1.2.0 is the newest version" from this folder.
 - 2026-12-12 **WoltValue project entry and download page at kevinsstuff.com/woltvalue/** (ff14bcf): [deploy 48978108457](https://github.com/Fearce/kevinsstuff/actions/runs/48978108457) passed.
   - Checked live: page, zip and screenshots return 200 and match the WoltValue build byte for byte, the project card shows on the home page (9 projects), `www` redirects.
