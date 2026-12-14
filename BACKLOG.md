@@ -11,7 +11,7 @@
 
 ## In progress
 
-_(none: claim from Ready)_
+- **Blog section with a Windfury Totem post for every melee spec** (Tally Gustfoot, 2026-12-14).
 
 ## Done (newest first; keep the last 20)
 
