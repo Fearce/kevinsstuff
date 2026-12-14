@@ -16,4 +16,4 @@ for (const file of source) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 const content = await loadContent(root);
-console.log(`Syntax valid in ${source.length} JavaScript files; content and media valid for ${content.projects.length} projects.`);
+console.log(`Syntax valid in ${source.length} JavaScript files; content and media valid for ${content.projects.length} projects and ${content.posts.length} blog post${content.posts.length === 1 ? '' : 's'}.`);

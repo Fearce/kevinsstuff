@@ -21,7 +21,7 @@ const server = createServer(async (request, response) => {
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
   try {
     const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    const file = resolve(root, `.${path === '/' ? '/index.html' : path}`);
+    const file = resolve(root, `.${path.endsWith('/') ? `${path}index.html` : path}`);
     const within = relative(root, file);
     if (path.includes('\\') || path.includes('\0') || path.split('/').some(part => part.startsWith('.'))
       || within.startsWith('..') || isAbsolute(within)) { response.writeHead(404).end('Not found'); return; }

@@ -16,6 +16,11 @@
       "Lately that means running a team of AI coding agents every day, and the infrastructure to keep them busy."
     ]
   },
+  "blog": {
+    "heading": "Blog",
+    "eyebrow": "Notes and odd findings",
+    "description": "Smaller things that aren't full projects: a question I wanted answered, a number I measured, something I learned along the way."
+  },
   "contact": {
     "heading": "Contact",
     "text": "Want to talk about a project or an automation idea? Send me a mail.",

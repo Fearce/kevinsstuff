@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { loadContent } from './lib/content.mjs';
 import { buildDirectory } from './lib/output.mjs';
 import { render, escape } from '../src/render.mjs';
+import { blogPath, renderBlogIndex, renderPost } from '../src/blog.mjs';
+import { pageUrl } from '../src/layout.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -35,8 +37,20 @@ for (const [kind, file] of [['css', 'styles.css'], ['js', 'main.js']]) {
 await cp(resolve(root, 'src', 'favicon.svg'), resolve(output, 'assets', 'favicon.svg'));
 await cp(resolve(root, 'public'), output, { recursive: true });
 await writeFile(resolve(output, 'index.html'), render(content, assets));
+await writeBlog(output, content, assets);
 await writeFile(resolve(output, 'robots.txt'), `User-agent: *\nAllow: /\n${content.site.url ? `Sitemap: ${new URL('/sitemap.xml', content.site.url).href}\n` : ''}`);
 if (content.site.url) {
-  await writeFile(resolve(output, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${escape(content.site.url)}</loc></url></urlset>\n`);
+  const pages = [pageUrl(content.site), ...(content.posts.length ? [blogPath(), ...content.posts.map(blogPath)] : []).map(path => pageUrl(content.site, path))];
+  await writeFile(resolve(output, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map(url => `<url><loc>${escape(url)}</loc></url>`).join('')}</urlset>\n`);
 }
-console.log(`Built ${content.projects.length} projects → ${output}`);
+console.log(`Built ${content.projects.length} projects and ${content.posts.length} blog post${content.posts.length === 1 ? '' : 's'} → ${output}`);
+
+async function writeBlog(directory, built, files) {
+  if (!built.posts.length) return;
+  await mkdir(resolve(directory, 'blog'), { recursive: true });
+  await writeFile(resolve(directory, 'blog', 'index.html'), renderBlogIndex(built, files));
+  for (const post of built.posts) {
+    await mkdir(resolve(directory, 'blog', post.slug), { recursive: true });
+    await writeFile(resolve(directory, 'blog', post.slug, 'index.html'), renderPost(built, post, files));
+  }
+}

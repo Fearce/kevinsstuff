@@ -13,7 +13,7 @@ Each project gets a tagline, a few sentences, its tech tags, an Info list of key
 ## Stack
 
 - **No framework, no runtime dependencies.** A Node 22 build script (`scripts/build.mjs`) renders `src/` plus the JSON content into static HTML, one hashed stylesheet and one small script in `dist/`.
-- **Content is data.** Projects live in `content/projects.json`, the name, about and contact copy in `content/site.json`, demo media in `public/media/<slug>/`. Editing the site's words never touches code.
+- **Content is data.** Projects live in `content/projects.json`, the name, about, blog and contact copy in `content/site.json`, blog posts in `content/blog/<slug>.json`, demo media in `public/media/<slug>/`. Editing the site's words never touches code.
 - **Media loading.** The first view uses HTML, CSS, JS and WebP posters. Each clip loads only when its card scrolls into view.
 - **Installation enquiries.** A project can set `links.installation` to `true` for a direct email link to the address in `content/site.json`. [Garden Gnome Home](https://kevinsstuff.com/#project-ggh) uses a fictional apartment and simulated devices in its demo. Keep private plans and uploads out of the public media directory.
 
@@ -26,6 +26,18 @@ npm test            # content and build-output tests
 npm run build       # writes dist/
 npm run preview -- --port 4173   # serves dist/ at http://localhost:4173
 ```
+
+## Blog
+
+The blog lives at [kevinsstuff.com/blog/](https://kevinsstuff.com/blog/), linked from the top bar between About and Contact. It is for smaller things that aren't full projects: a measured answer, a write-up, a finding. The link appears only while `content/blog/` holds a post.
+
+A post is one JSON file, `content/blog/<slug>.json`, served at `/blog/<slug>/`. The file name must equal its `slug`; [`content/post.schema.json`](content/post.schema.json) describes every field. The body is a list of blocks:
+
+- `p` and `h2` hold text. Text anywhere in a post accepts `**bold**`, `` `code` `` and `[label](https://…)` or `[label](/path)` links; everything else is escaped, and any other link target fails `npm run check`.
+- `list` (with `"ordered": true` for numbers), `table` (`"numeric": true` right-aligns the number columns) and `stats` (big headline numbers with a label and a detail line).
+- `chart` draws horizontal bars, stacking up to four series per row (negative values extend left of zero), with an optional measured `total` tick and a `[low, high]` `range` whisker per row. Every chart ships a legend, a hover/focus tooltip per row, a screen-reader label per row and a "Show the numbers as a table" view. Its four colours are fixed in `src/styles.css` (`--chart-0` to `--chart-3`) and pass a colour-blindness separation check against the page background; change them only after re-running that check.
+
+Posts list newest first by `date`; reading time is counted from the words. Blog pages ship no JavaScript.
 
 ## Deploy
 

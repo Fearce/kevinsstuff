@@ -26,6 +26,16 @@
         "paragraphs": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
       }
     },
+    "blog": {
+      "description": "Copy for /blog/; required once content/blog/ holds a post.",
+      "type": "object",
+      "required": ["heading", "eyebrow", "description"],
+      "properties": {
+        "heading": { "type": "string", "minLength": 1 },
+        "eyebrow": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
     "contact": {
       "type": "object",
       "required": ["heading", "text", "email", "links"],

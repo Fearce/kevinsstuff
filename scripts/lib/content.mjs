@@ -1,6 +1,7 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { imageDimensions } from './media.mjs';
+import { isSafeHref, linkTargets } from '../../src/blog.mjs';
 
 function fail(path, message) {
   throw new Error(`${path}: ${message}`);
@@ -36,7 +37,119 @@ function mediaPath(value, slug, path) {
   }
 }
 
-export function validateContent(site, data) {
+function number(value, path) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) fail(path, 'expected a finite number');
+}
+
+function postText(value, path) {
+  text(value, path);
+  for (const href of linkTargets(value)) if (!isSafeHref(href)) fail(path, `unsafe link target: ${href}`);
+}
+
+function textList(value, path, minimum = 1) {
+  list(value, path, minimum);
+  value.forEach((item, index) => postText(item, `${path}[${index}]`));
+}
+
+function validateTable(block, path) {
+  textList(block.head, `${path}.head`);
+  list(block.rows, `${path}.rows`, 1);
+  block.rows.forEach((row, index) => {
+    textList(row, `${path}.rows[${index}]`);
+    if (row.length !== block.head.length) fail(`${path}.rows[${index}]`, `expected ${block.head.length} cells to match the head`);
+  });
+  if (block.caption !== undefined) postText(block.caption, `${path}.caption`);
+}
+
+function validateStats(block, path) {
+  list(block.items, `${path}.items`, 1);
+  block.items.forEach((item, index) => {
+    object(item, `${path}.items[${index}]`);
+    for (const field of ['value', 'label']) text(item[field], `${path}.items[${index}].${field}`);
+    if (item.detail !== undefined) postText(item.detail, `${path}.items[${index}].detail`);
+  });
+}
+
+function validateChart(block, path) {
+  text(block.title, `${path}.title`);
+  if (block.caption !== undefined) postText(block.caption, `${path}.caption`);
+  if (typeof block.unit !== 'string') fail(`${path}.unit`, 'expected a string (may be empty)');
+  list(block.series, `${path}.series`, 1);
+  if (block.series.length > 4) fail(`${path}.series`, 'at most 4 series; fold the rest into another chart');
+  const keys = new Set();
+  block.series.forEach((entry, index) => {
+    object(entry, `${path}.series[${index}]`);
+    text(entry.key, `${path}.series[${index}].key`);
+    text(entry.label, `${path}.series[${index}].label`);
+    if (keys.has(entry.key)) fail(`${path}.series[${index}].key`, `duplicate series key: ${entry.key}`);
+    keys.add(entry.key);
+  });
+  list(block.rows, `${path}.rows`, 1);
+  block.rows.forEach((row, index) => {
+    const rowPath = `${path}.rows[${index}]`;
+    object(row, rowPath);
+    text(row.label, `${rowPath}.label`);
+    object(row.values, `${rowPath}.values`);
+    for (const key of keys) number(row.values[key], `${rowPath}.values.${key}`);
+    if (row.total !== undefined) number(row.total, `${rowPath}.total`);
+    if (row.range !== undefined) {
+      list(row.range, `${rowPath}.range`, 2);
+      row.range.forEach((value, end) => number(value, `${rowPath}.range[${end}]`));
+      if (row.range.length !== 2 || row.range[0] > row.range[1]) fail(`${rowPath}.range`, 'expected [low, high]');
+    }
+    if (row.note !== undefined) postText(row.note, `${rowPath}.note`);
+  });
+  if (block.rows.some(row => row.total !== undefined)) text(block.totalLabel, `${path}.totalLabel`);
+  if (block.rows.some(row => row.range !== undefined)) text(block.rangeLabel, `${path}.rangeLabel`);
+}
+
+function validateBlock(block, path) {
+  object(block, path);
+  switch (block.type) {
+    case 'p': case 'h2': return postText(block.text, `${path}.text`);
+    case 'list':
+      if (block.ordered !== undefined && typeof block.ordered !== 'boolean') fail(`${path}.ordered`, 'expected true or false');
+      return textList(block.items, `${path}.items`);
+    case 'table':
+      if (block.numeric !== undefined && typeof block.numeric !== 'boolean') fail(`${path}.numeric`, 'expected true or false');
+      return validateTable(block, path);
+    case 'stats': return validateStats(block, path);
+    case 'chart': return validateChart(block, path);
+    default: return fail(`${path}.type`, 'expected p, h2, list, table, stats or chart');
+  }
+}
+
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function validatePosts(site, posts) {
+  list(posts, 'posts');
+  if (posts.length) {
+    object(site.blog, 'site.blog');
+    for (const field of ['heading', 'eyebrow', 'description']) text(site.blog[field], `site.blog.${field}`);
+  }
+  const slugs = new Set();
+  posts.forEach((post, index) => {
+    const path = post?.slug ? `blog/${post.slug}.json` : `posts[${index}]`;
+    object(post, path);
+    for (const field of ['slug', 'title', 'summary']) text(post[field], `${path}.${field}`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)) fail(`${path}.slug`, 'use lowercase letters, numbers and single hyphens');
+    if (slugs.has(post.slug)) fail(`${path}.slug`, `duplicate slug: ${post.slug}`);
+    slugs.add(post.slug);
+    if (!validDate(post.date)) fail(`${path}.date`, 'expected a calendar date as YYYY-MM-DD');
+    list(post.tags, `${path}.tags`);
+    post.tags.forEach((tag, tagIndex) => text(tag, `${path}.tags[${tagIndex}]`));
+    if (new Set(post.tags).size !== post.tags.length) fail(`${path}.tags`, 'tags must be unique');
+    list(post.body, `${path}.body`, 1);
+    post.body.forEach((block, blockIndex) => validateBlock(block, `${path}.body[${blockIndex}]`));
+  });
+  return [...posts].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+}
+
+export function validateContent(site, data, posts = []) {
   object(site, 'site');
   for (const field of ['name', 'title', 'description']) text(site[field], `site.${field}`);
   if (site.url !== undefined) url(site.url, 'site.url');
@@ -95,7 +208,25 @@ export function validateContent(site, data) {
       if (!imageTypes.test(project.media.poster)) fail(`${path}.media.poster`, 'expected an image file');
     }
   });
-  return { site, projects: [...data.projects].sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug)) };
+  return {
+    site,
+    projects: [...data.projects].sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug)),
+    posts: validatePosts(site, posts),
+  };
+}
+
+async function loadPosts(root) {
+  const directory = resolve(root, 'content', 'blog');
+  let files;
+  try { files = (await readdir(directory)).filter(file => file.endsWith('.json')).sort(); }
+  catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+  return Promise.all(files.map(async file => {
+    let post;
+    try { post = JSON.parse(await readFile(resolve(directory, file), 'utf8')); }
+    catch (error) { throw new Error(`Cannot read content/blog/${file}: ${error.message}`); }
+    if (post?.slug !== file.slice(0, -'.json'.length)) fail(`content/blog/${file}`, 'the file name must be the post slug');
+    return post;
+  }));
 }
 
 export async function loadContent(root) {
@@ -104,7 +235,7 @@ export async function loadContent(root) {
     catch (error) { throw new Error(`Cannot read content/${file}: ${error.message}`); }
   }
   const [site, data] = await Promise.all([json('site.json'), json('projects.json')]);
-  const content = validateContent(site, data);
+  const content = validateContent(site, data, await loadPosts(root));
   for (const project of content.projects) {
     for (const asset of [project.media.src, project.media.poster].filter(Boolean)) {
       const file = resolve(root, 'public', asset.slice(1));
