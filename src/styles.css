@@ -106,6 +106,8 @@ h1 { font-family: var(--serif); font-size: clamp(48px, 4.8vw, 72px); line-height
 .tags li + li::before { content: "·"; margin-right: 14px; color: #939f91; }
 .project-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; }
 .project-links .text-link { font-size: 12px; font-weight: 600; }
+.project-links .installation { padding: 0 17px; background: var(--accent); color: var(--paper); border-radius: 24px; font-size: 14px; }
+.project-links .installation:hover { background: var(--ink); color: var(--paper); }
 .project-info { margin-top: 8px; max-width: 410px; }
 .project-info summary { display: flex; align-items: center; gap: 7px; width: fit-content; min-height: 44px; list-style: none; cursor: pointer; font-size: 12px; font-weight: 600; }
 .project-info summary::-webkit-details-marker { display: none; }

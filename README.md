@@ -1,8 +1,8 @@
 # kevinsstuff.com
 
-Kevin's portfolio: a short, quiet tour of the things he builds — an AI agent orchestrator, a home compute swarm, two small businesses and a few game bots. Live at **[kevinsstuff.com](https://kevinsstuff.com)**.
+Kevin's portfolio includes his AI agent orchestrator, compute swarm, 3D smart home dashboard, small businesses and games. Live at **[kevinsstuff.com](https://kevinsstuff.com)**.
 
-![The landing page: headline on the left, an animated map of the eight projects on the right](docs/screenshot-desktop.png)
+![The landing page with an animated project map on the right](docs/screenshot-desktop.png)
 
 Each project gets a tagline, a few sentences, its tech tags, an Info list of key features and one short demo: a fast, muted, looping clip that clicks through several screens, with 0.5× and 0.25× speeds for a closer look.
 
@@ -14,7 +14,8 @@ Each project gets a tagline, a few sentences, its tech tags, an Info list of key
 
 - **No framework, no runtime dependencies.** A Node 22 build script (`scripts/build.mjs`) renders `src/` plus the JSON content into static HTML, one hashed stylesheet and one small script in `dist/`.
 - **Content is data.** Projects live in `content/projects.json`, the name, about and contact copy in `content/site.json`, demo media in `public/media/<slug>/`. Editing the site's words never touches code.
-- **Small on purpose.** The first view is under 100 KB: HTML, CSS, JS and WebP posters. Each clip (0.3–1.4 MB, about 4.3 MB for all eight) loads only when its card scrolls into view.
+- **Media loading.** The first view uses HTML, CSS, JS and WebP posters. Each clip loads only when its card scrolls into view.
+- **Installation enquiries.** A project can set `links.installation` to `true` for a direct email link to the address in `content/site.json`. [Garden Gnome Home](https://kevinsstuff.com/#project-ggh) uses a fictional apartment and simulated devices in its demo. Keep private plans and uploads out of the public media directory.
 
 ## Develop
 

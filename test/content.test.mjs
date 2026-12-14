@@ -40,6 +40,18 @@ test('project features are optional and accept only nonblank strings', () => {
   }
 });
 
+test('installation uses the site mailbox and encodes the project in the subject only when requested', () => {
+  const { site, data } = fixture();
+  const project = data.projects[0];
+  const build = () => render(validateContent(site, data), { css: '/style.css', js: '/main.js' });
+  assert.doesNotMatch(build(), /Contact for installation/);
+  project.name = 'Lights & sound';
+  project.links.installation = true;
+  assert.match(build(), /href="mailto:hello@example.com\?subject=Lights%20%26%20sound%20installation">Contact for installation/);
+  project.links.installation = 'other@example.com';
+  assert.throws(build, /links\.installation/);
+});
+
 test('untrusted URL protocols and embedded credentials are rejected', () => {
   for (const value of ['javascript:alert(1)', 'data:text/html,test', '//example.com', 'https://user:secret@example.com']) {
     const { site, data } = fixture();

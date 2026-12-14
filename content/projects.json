@@ -61,6 +61,35 @@
       ]
     },
     {
+      "slug": "ggh",
+      "name": "Garden Gnome Home",
+      "tagline": "Tap the TV in your floor plan to pick up where you left off.",
+      "description": "I built GGH so I could control my home from the kitchen. On my phone I can turn the 3D model around, tap the living room TV and ask Plex to resume a series. You can draw your own rooms, drag furniture into place or ask the AI Worker to help from a sketch and photos.",
+      "tags": [
+        "Smart home",
+        "Android",
+        "Three.js",
+        "Home Assistant"
+      ],
+      "year": "2026",
+      "category": "Home automation",
+      "links": { "installation": true },
+      "media": {
+        "type": "video",
+        "src": "/media/ggh/ggh.mp4",
+        "poster": "/media/ggh/poster.webp",
+        "alt": "A demo apartment in Garden Gnome Home rotates into view. The dial opens wireframe mode, a sofa moves in the floor plan editor and the TV remote opens."
+      },
+      "order": 3,
+      "features": [
+        "Pin favourite devices and save camera angles for each room",
+        "Keep appliance manuals, rent, insurance and electricity use with the house",
+        "Review AI suggestions before saving and restore earlier layouts",
+        "Run it on your own computer or Raspberry Pi, or ask about hosting for 79 DKK a month. Your AI plan is separate.",
+        "Hosted local controls work with Samsung TVs and UniFi access points while the Android app is open on your home Wi-Fi. Plex resume requires a local server."
+      ]
+    },
+    {
       "slug": "gnomerang",
       "name": "Gnomerang",
       "tagline": "AI workflow automation for small businesses.",
@@ -80,7 +109,7 @@
         "poster": "/media/gnomerang/poster.webp",
         "alt": "Scrolling gnomerang.com through its services and pricing, the Danish site, then the operations console demo"
       },
-      "order": 3,
+      "order": 4,
       "features": [
         "Workflow automation, from sorting enquiries to preparing invoices",
         "Specialist AI teams with defined roles working towards a set goal",
@@ -110,7 +139,7 @@
         "poster": "/media/sprogbroen/poster.webp",
         "alt": "A student's tour of Sprogbroen: home, assignments, a picture exercise, the games, a round of hangman, the grammar pages and the learning path"
       },
-      "order": 4,
+      "order": 5,
       "features": [
         "Exercises grouped by word class, with explanations in Danish or English",
         "Eight language games, solo or against classmates",
@@ -139,7 +168,7 @@
         "poster": "/media/d2r/poster.webp",
         "alt": "The bot levelling a Sorceress across acts and difficulties while the overlay shows the objective, quests, map, build and inventory"
       },
-      "order": 5,
+      "order": 6,
       "features": [
         "Reads live game state from memory: map, quests, inventory and gear",
         "Overlay with the current objective, session stats and an action log",
@@ -167,7 +196,7 @@
         "poster": "/media/wow/poster.webp",
         "alt": "One bot questing in Tirisfal Glades with its route overlay, then twelve bot-controlled clients questing, fighting and selling side by side"
       },
-      "order": 6,
+      "order": 7,
       "features": [
         "Levels new characters from 1 to max without input",
         "Supports WoW Forever plus Classic Era, BC Anniversary and MoP Classic",
@@ -195,7 +224,7 @@
         "poster": "/media/mhn/poster.webp",
         "alt": "The in-game control panel and map, a full hunt through to the results screen, then a Khezu fight"
       },
-      "order": 7,
+      "order": 8,
       "features": [
         "Auto All: walks to a monster, starts a solo hunt, fights and repeats",
         "Auto Fight with weapon-specific aiming and dodging",
@@ -225,7 +254,7 @@
         "poster": "/media/defend-your-castle/poster.webp",
         "alt": "The title screen, a battle where enemies are picked up and thrown, upgrade picks between waves, then wave two"
       },
-      "order": 8,
+      "order": 9,
       "features": [
         "Grab enemies and throw them into the ground",
         "29 enemy types across six factions, with a boss every fifth wave",
@@ -254,7 +283,7 @@
         "src": "/media/woltvalue/woltvalue.webp",
         "alt": "The WoltValue panel on a Burger King menu: meals sorted by menu part with whole-meal calories, and the Whopper Meal opened to compare fries and onion rings."
       },
-      "order": 9,
+      "order": 10,
       "features": [
         "Menu part = meal price minus the main item bought alone, for every combo on the menu",
         "Cheapest and priciest menu part marked; sort by price, calories or price per 100 kcal",

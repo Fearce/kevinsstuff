@@ -46,7 +46,12 @@ function renderMedia(project) {
   return `<figure class="project-media${portrait ? ' project-media--portrait' : ''}"${ratio}>${frame}</figure>`;
 }
 
-function renderProject(project, index) {
+function renderProject(project, index, email) {
+  const links = [
+    project.links.live && external(project.links.live, 'Visit website'),
+    project.links.repo && external(project.links.repo, 'View source'),
+    project.links.installation && `<a class="text-link installation" href="mailto:${escape(email)}?subject=${escape(encodeURIComponent(project.name + ' installation'))}">Contact for installation ${arrow}</a>`
+  ].filter(Boolean);
   return `<article class="project" id="project-${escape(project.slug)}" aria-labelledby="title-${escape(project.slug)}">
     <div class="project-copy">
       <p class="project-meta"><span class="project-number">${String(index + 1).padStart(2, '0')}</span>${project.category ? `<span>${escape(project.category)}</span>` : ''}${project.year ? `<span class="project-year">${escape(project.year)}</span>` : ''}</p>
@@ -54,7 +59,7 @@ function renderProject(project, index) {
       <p class="project-tagline">${escape(project.tagline)}</p>
       <p class="project-description">${escape(project.description)}</p>
       ${project.tags.length ? `<ul class="tags" aria-label="Project topics">${project.tags.map(tag => `<li>${escape(tag)}</li>`).join('')}</ul>` : ''}
-      ${project.links.live || project.links.repo ? `<div class="project-links">${project.links.live ? external(project.links.live, 'Visit website') : ''}${project.links.repo ? external(project.links.repo, 'View source') : ''}</div>` : ''}
+      ${links.length ? `<div class="project-links">${links.join('')}</div>` : ''}
       ${project.features?.length ? `<details class="project-info" data-project-info><summary>${info}<span>Info<span class="sr-only"> about ${escape(project.name)}</span></span><svg class="icon info-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.5"/></svg></summary><ul>${project.features.map(feature => `<li>${escape(feature)}</li>`).join('')}</ul></details>` : ''}
     </div>
     ${renderMedia(project)}
@@ -90,7 +95,7 @@ export function render({ site, projects }, assets) {
       <div class="hero-copy"><p class="eyebrow hero-eyebrow"><span class="small-mark" aria-hidden="true"></span>${escape(site.hero.eyebrow)}</p><h1 id="hero-heading">${escape(site.hero.headline)}</h1><p class="hero-description">${escape(site.hero.description)}</p><a class="text-link explore-link" href="#work">Explore the work ${down}</a></div>
       ${projectMap(projects)}
     </section>
-    <section class="work-section" id="work" aria-labelledby="work-heading"><div class="section-heading"><h2 id="work-heading">Selected work<span class="section-period">.</span></h2><span class="eyebrow">${String(projects.length).padStart(2, '0')} projects / always curious</span></div>${projects.map(renderProject).join('')}</section>
+    <section class="work-section" id="work" aria-labelledby="work-heading"><div class="section-heading"><h2 id="work-heading">Selected work<span class="section-period">.</span></h2><span class="eyebrow">${String(projects.length).padStart(2, '0')} projects / always curious</span></div>${projects.map((project, index) => renderProject(project, index, site.contact.email)).join('')}</section>
     <section class="about-section" id="about" aria-labelledby="about-heading"><div><p class="eyebrow">A little context</p><h2 id="about-heading">${escape(site.about.heading)}</h2>${site.location ? `<p class="location">${escape(site.location)}</p>` : ''}</div><div class="about-copy">${site.about.paragraphs.map(paragraph => `<p>${escape(paragraph)}</p>`).join('')}</div></section>
     <section class="contact-section" id="contact" aria-labelledby="contact-heading"><p class="eyebrow">Get in touch</p><h2 id="contact-heading">${escape(site.contact.heading)}</h2><p class="contact-description">${escape(site.contact.text)}</p><a class="contact-email" href="mailto:${escape(site.contact.email)}">${escape(site.contact.email)}${arrow}</a>${site.contact.links.length ? `<div class="contact-links">${site.contact.links.map(link => external(link.url, link.label)).join('')}</div>` : ''}</section>
   </main>

@@ -77,6 +77,9 @@ export function validateContent(site, data) {
     project.tags.forEach((tag, index) => text(tag, `${path}.tags[${index}]`));
     if (new Set(project.tags).size !== project.tags.length) fail(`${path}.tags`, 'tags must be unique');
     object(project.links, `${path}.links`);
+    if (project.links.installation !== undefined && typeof project.links.installation !== 'boolean') {
+      fail(`${path}.links.installation`, 'expected a boolean');
+    }
     for (const field of ['live', 'repo']) if (project.links[field] !== undefined) url(project.links[field], `${path}.links.${field}`);
     object(project.media, `${path}.media`);
     if (!['image', 'video'].includes(project.media.type)) fail(`${path}.media.type`, 'expected image or video');

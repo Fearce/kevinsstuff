@@ -1,13 +1,13 @@
 {
   "name": "Kevin",
   "title": "Kevin — software, automation and games",
-  "description": "Portfolio of Kevin, a Danish developer building AI agent tooling, small businesses and game bots.",
+  "description": "Kevin is a Danish developer building AI tools, a 3D smart home dashboard, small businesses and game bots.",
   "url": "https://kevinsstuff.com",
   "location": "Denmark",
   "hero": {
     "eyebrow": "Kevin's stuff",
     "headline": "I build software that does the work for you.",
-    "description": "Agent orchestration, a home-grown compute swarm, two businesses and a handful of game bots that play better than I do."
+    "description": "AI agents, a home-grown compute swarm, a 3D remote for my house, two businesses and a handful of game bots that play better than I do."
   },
   "about": {
     "heading": "About",
