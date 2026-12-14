@@ -116,14 +116,18 @@ test('chart bars stack from zero, negatives extend left, and only the outer segm
   const content = validateContent(site, data, posts);
   const html = renderPost(content, content.posts[0], assets);
   const [fury, feral] = html.split('<li class="chart-row"').slice(1);
-  // Domain −10..30 in steps of 10: zero sits at 25 %.
-  assert.match(fury, /chart-bar chart-bar--0" style="left:25\.00%;width:27\.50%"/);
-  assert.match(fury, /chart-bar chart-bar--1 chart-bar--end" style="left:52\.50%;width:25\.00%"/);
-  assert.match(fury, /chart-total" style="left:82\.50%"/);
-  assert.match(fury, /chart-range" style="left:67\.50%;width:32\.50%"/);
+  // Domain −5..30 in steps of 5: zero sits at 14.29 %.
+  assert.match(fury, /chart-bar chart-bar--0" style="left:14\.29%;width:31\.43%"/);
+  assert.match(fury, /chart-bar chart-bar--1 chart-bar--end" style="left:45\.71%;width:28\.57%"/);
+  assert.match(fury, /chart-total" style="left:80\.00%"/);
+  assert.match(fury, /chart-range" style="left:62\.86%;width:37\.14%"/);
   assert.doesNotMatch(feral, /chart-bar--0/);
-  assert.match(feral, /chart-bar chart-bar--1 chart-bar--negative chart-bar--end" style="left:20\.00%;width:5\.00%"/);
-  assert.match(html, /--chart-intervals: 4/);
+  assert.match(feral, /chart-bar chart-bar--1 chart-bar--negative chart-bar--end" style="left:8\.57%;width:5\.71%"/);
+  assert.match(html, /--chart-intervals: 7/);
+  // Every second tick, counted from zero, is minor so narrow screens can drop its label.
+  assert.match(html, /<span class="chart-tick chart-tick--minor" style="left:0\.00%"><span>−5%<\/span>/);
+  assert.match(html, /<span class="chart-tick chart-tick--zero" style="left:14\.29%"><span>0%<\/span>/);
+  assert.match(html, /<span class="chart-tick" style="left:42\.86%"><span>\+10%<\/span>/);
 });
 
 test('posts load from content/blog and a file must be named after its slug', async () => {

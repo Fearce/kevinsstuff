@@ -71,7 +71,7 @@ function signed(value, unit, decimals = 1) {
 }
 
 function niceStep(span) {
-  const raw = span / 5;
+  const raw = span / 7;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 2.5, 5, 10].map(factor => factor * magnitude).find(step => step >= raw);
 }
@@ -135,7 +135,10 @@ function chartAxis(domain, unit) {
   const decimals = Number.isInteger(domain.step) ? 0 : 1;
   for (let value = domain.min; value <= domain.max + domain.step / 2; value += domain.step) {
     const left = ((value - domain.min) / (domain.max - domain.min)) * 100;
-    ticks.push(`<span class="chart-tick${Math.abs(value) < 1e-9 ? ' chart-tick--zero' : ''}" style="left:${left.toFixed(2)}%"><span>${Math.abs(value) < 1e-9 ? `0${unit}` : signed(value, unit, decimals)}</span></span>`);
+    const zero = Math.abs(value) < 1e-9;
+    const minor = Math.abs(Math.round(value / domain.step)) % 2 === 1;
+    const classes = ['chart-tick', zero ? 'chart-tick--zero' : '', minor ? 'chart-tick--minor' : ''].filter(Boolean).join(' ');
+    ticks.push(`<span class="${classes}" style="left:${left.toFixed(2)}%"><span>${zero ? `0${unit}` : signed(value, unit, decimals)}</span></span>`);
   }
   return `<div class="chart-axis" aria-hidden="true"><span></span><span class="chart-ticks">${ticks.join('')}</span><span></span></div>`;
 }
