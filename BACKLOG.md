@@ -11,9 +11,11 @@
 
 ## In progress
 
-- **Showcase Garden Gnome Home with a demo and installation email** (Linden Plumbline, 2026-12-14).
+_(none: claim from Ready)_
 
 ## Done (newest first; keep the last 20)
+
+- 2026-12-14 **[Garden Gnome Home showcase](https://kevinsstuff.com/#project-ggh) and installation contact** (337d50c, Linden Plumbline). [Deployment](https://github.com/Fearce/kevinsstuff/actions/runs/49316633133) verified the release. Live desktop and mobile checks covered navigation, demo playback, speed controls, feature list and addressed installation email.
 
 - 2026-12-13 **Voice Leveler 1.2.2 released at kevinsstuff.com/voiceleveler/** (7e77511, Fader Mossbottom): [deploy 49170955195](https://github.com/Fearce/kevinsstuff/actions/runs/49170955195) passed; `publish.cjs finish` read 1.2.2 (248832 bytes) from the live `latest.json` and mirrored it to the legacy feed.
 
