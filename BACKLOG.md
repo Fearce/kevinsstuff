@@ -11,7 +11,7 @@
 
 ## In progress
 
-_(none: claim from Ready)_
+- **Showcase Garden Gnome Home with a demo and installation email** (Linden Plumbline, 2026-12-14).
 
 ## Done (newest first; keep the last 20)
 
