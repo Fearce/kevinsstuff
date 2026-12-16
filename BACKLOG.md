@@ -15,6 +15,7 @@ _(none: claim from Ready)_
 
 ## Done (newest first; keep the last 20)
 
+- 2026-12-16 **[Windfury Totem blog post](https://kevinsstuff.com/blog/windfury-totem-melee-dps/) updated with covariate yardstick model and kills-only no-Shaman chart** (07f4292, Tally Gustfoot): [deploy 49816297590](https://github.com/Fearce/kevinsstuff/actions/runs/49816297590) passed; live desktop and phone checks verified Subtlety Rogue (+6.4%, no-Shaman +11.8%), Fury (+23.2%), tooltips, nav order and zero overflow.
 - 2026-12-14 **[Blog](https://kevinsstuff.com/blog/) with the [Windfury Totem study for every melee spec](https://kevinsstuff.com/blog/windfury-totem-melee-dps/)** (8b84e4b, Tally Gustfoot): [deploy 49340380318](https://github.com/Fearce/kevinsstuff/actions/runs/49340380318) passed; live desktop and phone checks covered the About/Blog/Contact top bar, both charts, hover and focus tips, table views and no overflow.
 - 2026-12-14 **[Garden Gnome Home showcase](https://kevinsstuff.com/#project-ggh) and installation contact** (337d50c, Linden Plumbline). [Deployment](https://github.com/Fearce/kevinsstuff/actions/runs/49316633133) verified the release. Live desktop and mobile checks covered navigation, demo playback, speed controls, feature list and addressed installation email.
 
