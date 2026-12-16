@@ -10,6 +10,8 @@ Each project gets a tagline, a few sentences, its tech tags, an Info list of key
 
 <img src="docs/screenshot-mobile.png" alt="The landing page on a phone" width="320">
 
+The site opens in a dark theme. The sun/moon button in the top bar switches to light, and the choice is remembered in the visitor's browser.
+
 ## Stack
 
 - **No framework, no runtime dependencies.** A Node 22 build script (`scripts/build.mjs`) renders `src/` plus the JSON content into static HTML, one hashed stylesheet and one small script in `dist/`.

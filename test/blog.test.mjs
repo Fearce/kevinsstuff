@@ -82,7 +82,18 @@ test('the top bar puts Blog between About and Contact, and only when there are p
   const index = renderBlogIndex(validateContent(site, data, posts), assets);
   assert.match(index, /<a href="\/#about">About<\/a><a href="\/blog\/" aria-current="page">Blog<\/a><a href="\/#contact">Contact/);
   assert.match(index, /<a class="wordmark" href="\/"/);
-  assert.doesNotMatch(index, /<script/);
+  assert.doesNotMatch(index, /<script src=/);
+});
+
+test('every page starts dark and carries the theme toggle, also without main.js', () => {
+  const { site, data, posts } = fixture();
+  const content = validateContent(site, data, posts);
+  for (const html of [render(content, assets), renderBlogIndex(content, assets), renderPost(content, content.posts[0], assets)]) {
+    assert.match(html, /<html lang="en" data-theme="dark"/);
+    assert.match(html, /<meta name="theme-color" content="#121614">/);
+    assert.match(html, /<script>\(\(\)=>\{const r=document\.documentElement/);
+    assert.match(html, /<button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme"/);
+  }
 });
 
 test('the blog index lists every post newest first with escaped titles', () => {
