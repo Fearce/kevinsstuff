@@ -1,0 +1,142 @@
+{
+  "slug": "fury-warrior-rotation",
+  "title": "The real Fury Warrior rotation on WoW Forever, from 2,100 top parses",
+  "date": "2026-12-19",
+  "summary": "I scanned 2,100 top-100 Fury Warrior parses and deep-parsed 100 kills (52 full damage-event streams) on forever.warcraftlogs.com. Whirlwind sits on an 8-second cooldown and out-damages Bloodthirst, the Dec 15 Spearing Strike buff flipped top Fury builds from 17/34/0 to 18/33/0, Reckless Swings is used in 100% of top Hyjal kills, and 58% of top Fury parses stop casting Bloodthirst during Execute.",
+  "tags": ["World of Warcraft", "Warcraft Logs", "WoW Forever", "Warrior", "Data"],
+  "body": [
+    { "type": "stats", "items": [
+      { "value": "2,100", "label": "Top-100 parses scanned", "detail": "13 Hyjal & 8 Barrow Deeps bosses" },
+      { "value": "100", "label": "Kills deep-parsed", "detail": "52 full damage-event streams" },
+      { "value": "97.9%", "label": "Dual-wield", "detail": "99.9% Crusader · 1 Shadow Oil" }
+    ] },
+    { "type": "p", "text": "Every WoW Forever Fury guide gives the same tidy script: stay in Berserker Stance, press Bloodthirst on cooldown, weave Whirlwind, dump extra rage into Heroic Strike, and swap to Execute below 20%. I pulled the actual top parses on [forever.warcraftlogs.com](https://forever.warcraftlogs.com/) — right after the **December 15, 2026** `Spearing Strike` buff — to see what rank 1–4 Fury Warriors really press instead." },
+    { "type": "p", "text": "Across **9–19 December 2026**, I scanned all **2,100 page-1 Fury parses** across 13 Hyjal Summit (20-player) and 8 Barrow Deeps (10-player) bosses for gear, weapons, enchants, trinkets and talents, then deep-parsed **100 kills** (tables, uptimes and summaries) plus **52 complete damage-event timelines** across every Hyjal boss. Onyxia's Lair (zone 3001) had no populated ranking rows during this pull. This post is the companion to my [Arms Warrior](/blog/arms-warrior-rotation/), [Enhancement Shaman](/blog/enhancement-shaman-rotation/) and [Windfury Totem](/blog/windfury-totem-melee-dps/) studies." },
+    { "type": "h2", "text": "The priority list, straight from the logs" },
+    { "type": "list", "ordered": true, "items": [
+      "**Gear & prep:** Dual-wield (**97.9%** of 2,100 parses; `Persuader` + `Flurry Axe` is #1) with **Crusader** on both weapons (**99.9%+**) and **Elemental Sharpening Stone** (`+2% Crit`, **74.8%** MH / **66.1%** OH) — not Shadow Oil (**1 of 2,100**). Take **18/33/0** (`Spearing Strike`) over 17/34/0. Keep `Battle Shout` up (raid-covered in most logs) and eat `Dragonbreath Chili` (75% of top-4 vs 50% mid)."
+      , "**Open with Whirlwind or a queued Heroic Strike:** `Whirlwind` is the #1 first active hit (**22/52**, median `4.95 s`), ahead of `Heroic Strike` (`15/52`, `5.96 s`) and `Bloodthirst` (`12/52`, `5.96 s`). Pop `Death Wish` (**100%**), `Bloodrage` (**99%**), `Berserker Rage` (**94%**) and `Mighty Rage Potion` (**95%**); layer `Recklessness` on short kills (**87.5%** top-4 vs **61.1%** mid)."
+      , "**Hit `Reckless Swings` every ~20 seconds:** Used in **100% (52/52)** of top Hyjal kills (**3.20 CPM** median, **17.9%** uptime) to spike Rage flow."
+      , "**Keep `Whirlwind` on its 8.0-second cooldown and `Bloodthirst` on its 6.0-second cooldown:** `Whirlwind` hits with **both weapons** and out-damages `Bloodthirst` overall (**13.3%** vs **9.4%** across Hyjal; **19.1%** vs **7.2%** on Council of Thorns)."
+      , "**Stance-dance into Battle Stance (~11% uptime):** **87/100** deep-parsed Fury Warriors dip into Battle Stance to press `Overpower` (**84.6%** of top Hyjal, **81.4% crit**), `Spearing Strike` (**+15 Rage**, **86%** of `18/33/0` logs) and `Rend` (**76.9%** of top Hyjal, exact `18.0 s` duration)."
+      , "**Dump Rage with `Heroic Strike` (ST) or `Cleave` (2+ targets):** `Heroic Strike` averages **16.0%** on pure ST (`0.0%` Cleave); `Cleave` hits **24.9%** on Council of Thorns (`0.2%` HS). Weave `Hamstring` (**75.0%** of top Hyjal, `1.6 CPM` median) when fishing for Windfury Totem procs."
+      , "**Below 20% HP (`Execute` phase, `26.4 s` median), spam `Execute`:** **57.7% (30/52)** of top Fury logs stop casting `Bloodthirst` completely, dropping it to `0.00` median CPM while `Execute` fires at **27.6 CPM median** (**53.6% crit**). `Whirlwind` survives more often (**59.6%** keep pressing it) than `Bloodthirst` (**42.3%**)."
+      , "**Cover `Sunder Armor` and AoE consumables:** **100% (52/52)** of top Hyjal Fury logs touch `Sunder Armor` (`97.5%` uptime). Bring `Goblin Sapper Charge` (**70.8%** top-4 vs **50.0%** mid) and `Dense Dynamite` (**33.3%**)."
+    ] },
+    { "type": "h2", "text": "Where the damage actually comes from" },
+    { "type": "chart", "title": "Where Fury Warrior damage comes from (pure single-target, n=13)", "caption": "Mean % of total damage across the 13 top-4 Hyjal Summit kills with 1 distinct target in damage events (Anara Chillwind, Tracker Stillwind, Ancient of Decay, plus 1 single-target pull on Gharalis). Hover, tap or tab to a row for notes.", "unit": "%",
+      "series": [{ "key": "share", "label": "Mean damage share" }],
+      "rows": [
+        { "label": "Melee", "values": { "share": 23.38 }, "note": "All 52 Hyjal top-4: 22.83% mean" },
+        { "label": "Execute", "values": { "share": 16.63 }, "note": "All Hyjal: 12.04% · Kathris: 30.5%" },
+        { "label": "Heroic Strike", "values": { "share": 16.03 }, "note": "All Hyjal: 10.43% · Council: 0.24%" },
+        { "label": "Windfury Totem", "values": { "share": 12.76 }, "note": "Present in 52/52 top Hyjal kills · 11.89% all Hyjal" },
+        { "label": "Bloodthirst", "values": { "share": 9.87 }, "note": "All Hyjal: 9.38% (6.40 CPM median)" },
+        { "label": "Whirlwind", "values": { "share": 9.14 }, "note": "All Hyjal: 13.33% · hits with both weapons" },
+        { "label": "Deep Wounds", "values": { "share": 4.14 }, "note": "All Hyjal: 4.14% (spell 412613)" },
+        { "label": "Flame Lash (Wyrmthalak)", "values": { "share": 2.38 }, "note": "2.10% mean when equipped (89/100 logs)" },
+        { "label": "Overpower", "values": { "share": 1.67 }, "note": "All Hyjal: 1.71% · 81.4% crit rate" },
+        { "label": "Rend", "values": { "share": 1.3 }, "note": "76.9% of top Hyjal · 18.0 s duration" },
+        { "label": "DMC: Maelstrom (Lightning)", "values": { "share": 0.68 }, "note": "1.90% mean when equipped (37/100 logs)" },
+        { "label": "Spearing Strike", "values": { "share": 0.6 }, "note": "Buffed Dec 15 to +15 Rage, 15 s CD" }
+      ] },
+    { "type": "p", "text": "On pure single-target, `Bloodthirst` edges `Whirlwind` by less than 1 percentage point (`9.87%` vs `9.14%`). The moment a second target exists in Hyjal, `Whirlwind + Cleave` explodes into **30–44% of total Fury damage** — while `Heroic Strike` drops to zero." },
+    { "type": "chart", "title": "Whirlwind + Cleave share across all 13 Hyjal bosses (top-4 parses)", "caption": "Stacked mean % of total damage per boss (n=4 per row). Hover, tap or tab to a row for the split and median target count.", "unit": "%",
+      "series": [{ "key": "ww", "label": "Whirlwind" }, { "key": "cleave", "label": "Cleave" }],
+      "rows": [
+        { "label": "Council of Thorns", "values": { "ww": 19.11, "cleave": 24.94 }, "note": "44.1% combined · 6 targets median" },
+        { "label": "Elder Minderel", "values": { "ww": 20.4, "cleave": 17.2 }, "note": "37.6% combined · 31 targets median" },
+        { "label": "Old Gloomlurker", "values": { "ww": 18.6, "cleave": 17.3 }, "note": "35.9% combined · 4 targets median" },
+        { "label": "Sylvestris Dusksong", "values": { "ww": 16.4, "cleave": 18.8 }, "note": "35.2% combined · 2 targets median" },
+        { "label": "Bandalar, Summit Guardian", "values": { "ww": 16.3, "cleave": 18.4 }, "note": "34.7% combined · 15 targets median" },
+        { "label": "Time-Lost Battalion", "values": { "ww": 14.2, "cleave": 6.6 }, "note": "20.8% combined · 10 targets median" },
+        { "label": "Nythus the Dreambound", "values": { "ww": 12.2, "cleave": 4.2 }, "note": "16.4% combined · 14 targets median" },
+        { "label": "The Wild King", "values": { "ww": 10.5, "cleave": 2.4 }, "note": "12.9% combined · 9 targets median" },
+        { "label": "Gharalis the Abyssal", "values": { "ww": 10.5, "cleave": 0 }, "note": "10.5% combined" },
+        { "label": "Ancient of Decay", "values": { "ww": 9.7, "cleave": 0 }, "note": "Pure single-target · 17.3% HS" },
+        { "label": "Anara Chillwind", "values": { "ww": 9.5, "cleave": 0 }, "note": "Pure single-target · 17.3% HS" },
+        { "label": "Tracker Stillwind", "values": { "ww": 9, "cleave": 0 }, "note": "Pure single-target · 15.3% HS" },
+        { "label": "Kathris the Haunted", "values": { "ww": 6.9, "cleave": 0 }, "note": "Execute hits 30.5% of total DPS" }
+      ] },
+    { "type": "table", "numeric": true, "caption": "Mean % of total damage across encounters (note: Barrow Deeps is 10-player; Deathbringer's Shadow Bolt 1305398 is tracked separately from Shadow Oil).", "head": ["Ability", "Pure ST (n=13)", "All Hyjal (n=52)", "Barrow Deeps (n=14)", "Council (n=4)"],
+      "rows": [
+        ["Melee", "23.4%", "22.8%", "21.6%", "17.4%"],
+        ["Whirlwind", "9.1%", "**13.3%**", "11.2%", "**19.1%**"],
+        ["Execute", "16.6%", "12.0%", "13.4%", "7.3%"],
+        ["Windfury Totem", "12.8%", "11.9%", "12.4%", "11.3%"],
+        ["Heroic Strike", "16.0%", "10.4%", "13.5%", "0.2%"],
+        ["Bloodthirst", "9.9%", "9.4%", "8.4%", "7.2%"],
+        ["Cleave", "0.0%", "8.5%", "6.9%", "**24.9%**"],
+        ["Deep Wounds", "4.1%", "4.1%", "3.8%", "4.6%"],
+        ["Flame Lash (Wyrmthalak)", "2.4%", "1.9%", "2.1%", "1.7%"],
+        ["Overpower", "1.7%", "1.7%", "2.4%", "0.7%"],
+        ["Rend", "1.3%", "1.1%", "1.6%", "0.4%"],
+        ["Goblin Sapper Charge", "0.5%", "1.0%", "0.6%", "1.1%"],
+        ["Spearing Strike", "0.6%", "0.8%", "0.9%", "0.4%"],
+        ["Shadow Bolt (Deathbringer)", "0.1%", "0.2%", "0.2%", "0.3%"]
+      ] },
+    { "type": "h2", "text": "The opener and the Execute phase" },
+    { "type": "p", "text": "In the 52 Hyjal damage-event timelines, Fury Warriors build initial Rage for a few seconds (`Charge`, `Bloodrage`, `Reckless Swings`, white swings), then launch with **`Whirlwind`** (`4.95 s` median, #1 first damage event on `22/52` kills) alongside `Bloodthirst` (`5.96 s` median) and `Heroic Strike` (`5.96 s` median)." },
+    { "type": "table", "numeric": true, "caption": "First damage timestamp relative to each Fury Warrior's first damage event (n=52 top-4 Hyjal streams; Execute anchored at the boss hitting 20% HP).", "head": ["Step", "Ability", "Median time", "Middle half (p25–p75)", "Note"],
+      "rows": [
+        ["1", "**Whirlwind**", "4.95 s", "3.59–7.49 s", "#1 first hit (22/52); hits with both weapons"],
+        ["2", "**Bloodthirst**", "5.96 s", "4.52–7.47 s", "#1 first hit on 12/52; 2nd on 19/52"],
+        ["3", "**Heroic Strike**", "5.96 s", "4.33–9.62 s", "#1 first hit on 15/52 (queued before WW/BT)"],
+        ["4", "**Spearing Strike**", "11.75 s", "8.96–21.09 s", "Battle Stance +15 Rage weave (36/52 Hyjal)"],
+        ["5", "**Overpower**", "17.80 s", "7.52–30.73 s", "81.4% crit rate when it fires"],
+        ["6", "**Execute**", "102.13 s", "65.16–152.47 s", "Final 26.4 s median (17.1% of fight)"]
+      ] },
+    { "type": "p", "text": "Anchoring every timeline at the **exact first `Execute`** shows a sharp split from standard guide advice. Pre-Execute, top Fury presses `Bloodthirst` at **7.54 CPM**, `Whirlwind` at **6.58 CPM**, and `Heroic Strike` at **11.25 CPM**. The second `Execute` lights up, **57.7% (30/52) cast zero `Bloodthirst` for the rest of the fight** — while **59.6% (31/52) keep pressing `Whirlwind`** alongside `Execute` (**27.61 CPM median**, **53.6% crit**)." },
+    { "type": "h2", "text": "Top 7 little details normal guides miss (or get wrong)" },
+    { "type": "p", "text": "Checking our logs against [Icy Veins](https://www.icy-veins.com/), [Mobalytics](https://mobalytics.gg/) and [Method](https://www.method.gg/) turns up seven concrete places where top WoW Forever Fury logs diverge from textbook advice." },
+    { "type": "table", "caption": "Guide assumptions vs measured WoW Forever Fury Warcraft Logs data.", "head": ["Topic", "What guides say", "What top parses actually do"],
+      "rows": [
+        ["**1. Dec 15 `18/33/0` talent flip**", "Guides list `17/34/0` as the default endgame Fury build.", "After the **Dec 15** buff (`+15 Rage`, `15 s` CD), **`18/33/0` (`Spearing Strike`)** jumped from **17.7%** pre-Dec 15 (`n=209`) to **56.0%** Dec 15–19 (`n=1,891`), and **64.6% (`84/130`)** in Hyjal top-10 (vs **48.4%** in ranks 50–100)."],
+        ["**2. Whirlwind beats Bloodthirst**", "Bloodthirst is ranked strict #1 above Whirlwind (often cited at 10 s CD).", "Forever `Whirlwind` runs an **8.0 s CD** (`min 7.95 s, med 8.18 s`, **56.7%** `<=8.5 s`) and swings **both weapons** (`1680` + `462891`). It deals **13.3%** vs `Bloodthirst` **9.4%** across Hyjal."],
+        ["**3. Battle Stance weaving (`Rend` + `OP` + `Spearing`)**", "Stay in Berserker Stance except rare emergency Overpowers.", "**87/100** top parses swap into **Battle Stance** (`11.3%` med uptime): `18/33/0` logs run `Spearing Strike` (**86%**), `Rend` (**82%**, `18.0 s` dur), and `Overpower` (**90%**, **81.4% crit**), vs `0%` Spearing in `17/34/0`."],
+        ["**4. `Reckless Swings` is universal**", "Rarely mentioned in classic-template Fury rotations.", "**100% (52/52)** of top Hyjal kills (**100/100** overall) press `Reckless Swings` (`1329555`) at **3.20 CPM median** (**17.9%** uptime)."],
+        ["**5. Execute phase drops `Bloodthirst` first**", "Classic rules say keep `BT` rolling during Execute and drop `WW`.", "**57.7% (30/52)** cast **zero `Bloodthirst`** after first `Execute` (`0.00` med CPM); **59.6% (31/52)** keep hitting `Whirlwind` (`3.80` med CPM) while spamming `Execute` at **27.6 CPM**."],
+        ["**6. Stones, not Shadow Oil**", "Hybrid/Forever guides occasionally lump Fury in with oil imbues.", "Only **1 of 2,100** Fury parses runs Shadow Oil (`tempEnchant=25`). **74.8%** coat MH in `Elemental Sharpening Stone` (`2506`, `+2% crit`), **14.1%** `Dense Weightstone` (`1703`, maces), **9.1%** `Dense Sharpening Stone` (`1643`). (`Shadow Bolt` `1305398` in logs is `Deathbringer`, not oil.)"],
+        ["**7. `Hamstring` is a real button**", "Usually treated as PvP-only or omitted from PvE lists.", "**75.0% (39/52)** of top Hyjal Fury parses press `Hamstring` (`1.60 CPM` median) as a low-cost filler to fish extra `Windfury Totem` swings (`11.9%` of DPS)."]
+      ] },
+    { "type": "h2", "text": "Rank 1–4 vs Rank 50/75/100: what separates the top?" },
+    { "type": "p", "text": "Comparing rank 1–4 (`n=24`, median **1,231.7 DPS**) against ranks 50, 75 and 100 (`n=18`, median **1,017.0 DPS**) on the **same 6 Hyjal bosses** shows almost identical core `BT` (`6.50` vs `6.55 CPM`) and `HS` (`9.75` vs `10.55 CPM`) rates. The **+21.1% DPS gap** tracks cooldown discipline, Battle Stance `Rend`/`Spearing Strike` weaving, consumables, and gear." },
+    { "type": "chart", "title": "Rank 1–4 minus Rank 50/75/100 usage rate (6 shared Hyjal bosses)", "caption": "Percentage-point (pp) gap: top-4 % minus mid-page % on Bandalar, Gloomlurker, Anara, Ancient of Decay, Council of Thorns and The Wild King.", "unit": "pp",
+      "series": [{ "key": "gap", "label": "Top 1–4 minus Rank 50/75/100" }],
+      "rows": [
+        { "label": "Rend", "values": { "gap": 29.2 }, "note": "Top: 79.2% (19/24) · Mid: 50.0% (9/18)" },
+        { "label": "Recklessness", "values": { "gap": 26.4 }, "note": "Top: 87.5% (21/24) · Mid: 61.1% (11/18)" },
+        { "label": "Dragonbreath Chili", "values": { "gap": 25 }, "note": "Top: 75.0% (18/24) · Mid: 50.0% (9/18)" },
+        { "label": "Goblin Sapper Charge", "values": { "gap": 20.8 }, "note": "Top: 70.8% (17/24) · Mid: 50.0% (9/18)" },
+        { "label": "Spearing Strike", "values": { "gap": 20.8 }, "note": "Top: 70.8% (17/24) · Mid: 50.0% (9/18)" },
+        { "label": "Sunder Armor", "values": { "gap": 11.1 }, "note": "Top: 100.0% (24/24) · Mid: 88.9% (16/18)" },
+        { "label": "Mighty Rage Potion", "values": { "gap": -12.5 }, "note": "Top: 87.5% (21/24) · Mid: 100.0% (18/18)" }
+      ] },
+    { "type": "table", "numeric": true, "caption": "Head-to-head medians on the 6 shared Hyjal bosses (rank 1–4 vs ranks 50/75/100). Notice both cohorts had Windfury Totem in 100% of parses.", "head": ["Metric", "Rank 1–4 (n=24)", "Rank 50/75/100 (n=18)", "Difference"],
+      "rows": [
+        ["Median DPS", "**1,231.7**", "1,017.0", "+21.1%"],
+        ["Median kill time", "**114.2 s**", "130.9 s", "−12.8%"],
+        ["Bloodthirst CPM", "6.50", "6.55", "−0.05"],
+        ["Whirlwind CPM", "**6.00**", "5.70", "+0.30"],
+        ["Overpower CPM", "**1.30**", "0.75", "+0.55"],
+        ["Spearing Strike CPM", "**0.80**", "0.30", "+0.50"],
+        ["Battle Stance uptime", "**9.45%**", "6.14%", "+3.31 pp"],
+        ["Windfury Totem share", "**11.79%**", "10.17%", "+1.62 pp"]
+      ] },
+    { "type": "h2", "text": "Hit table, gear, enchants, and Fury vs Arms" },
+    { "type": "p", "text": "Across **7,048 white melee swings** in the 52 Hyjal event streams, dual-wield Fury sees **`9.41%` white misses**, **`37.85%` glances**, `38.55%` crits, `8.54%` normal hits, `3.97%` dodges and `1.14%` parries. Yellow abilities are effectively hit-capped: **`0.00%` miss** on `Bloodthirst` (`890`), `Whirlwind` (`3,109`), `Execute` (`662`), `Overpower` (`215`) and `Spearing Strike` (`171`), and just **`0.09%` (`1/1,101`)** on `Heroic Strike`. (`HS` queuing also keeps off-hand swings cleaner when Rage permits.)" },
+    { "type": "table", "numeric": true, "caption": "Gear and enchant breakdown across all 2,100 top-100 Fury parses (2,056 DW, 40 2H, 4 empty).", "head": ["Slot", "Top pick", "Share (of 2,100)", "Runners-up"],
+      "rows": [
+        ["**Main hand**", "`Persuader` (`22384`)", "48.0% (`1,008`)", "`Dal'Rend's Sacred Charge` (`301`), `Ironfoe` (`198`), `Deepscar Knucklebreaker` (`171`)"],
+        ["**Off hand**", "`Flurry Axe` (`871`)", "40.1% (`843`)", "`Persuader` (`260`), `Dal'Rend's Tribal Guardian` (`228`), `Ironwood Blade` (`129`)"],
+        ["**Perm enchant**", "**Crusader** (`1900`)", "**99.8%** MH / **99.9%** OH", "Virtually unanimous across both hands"],
+        ["**Temp enchant (MH)**", "`Elemental Sharpening Stone` (`2506`)", "74.8% (`1,571`)", "`Dense Weightstone` (`297`), `Dense Sharpening Stone` (`191`), `Shadow Oil` (`1`)"],
+        ["**Trinket #1**", "`Heart of Wyrmthalak` (`22321`)", "**82.9%** (`1,740`)", "`Flame Lash` averages **2.10%** of DPS when equipped"],
+        ["**Trinket #2**", "`Blackhand's Breadth` (`13965`)", "47.5% (`998`)", "`DMC: Maelstrom` (`661`, **1.90%** dmg), `Hand of Justice` (`277`)"],
+        ["**Ranged**", "`Bloodseeker` (`19107`)", "74.9% (`1,572`)", "`Satyr's Bow` (`177`), `Blackcrow` (`108`)"]
+      ] },
+    { "type": "p", "text": "**Fury vs Arms head-to-head:** Across all 13 Hyjal Summit bosses, Fury leads Arms on **13 of 13 bosses** in top-4 median DPS (page-1 top-10 median: **1,109.2** vs **1,031.2 DPS**, **+7.6%**). The gap is smallest on `Nythus` (`+0.6%`), `Sylvestris` (`+1.8%`) and `The Wild King` (`+2.1%`), and largest on cleave/burst fights like `Council of Thorns` (**+21.6%**), `Old Gloomlurker` (**+17.6%**) and `Kathris` (**+17.0%**). **0 of 52** top-4 Hyjal Fury parses lacked a Shaman (`48/48` Alliance and `35/35` Horde deep-parsed Hyjal Fury logs had a Shaman in the raid — both factions run Windfury Totem!)." },
+    { "type": "h2", "text": "Methodology & caveats" },
+    { "type": "p", "text": "All numbers come directly from public ranking and report views on [forever.warcraftlogs.com](https://forever.warcraftlogs.com/) pulled on **2026-12-19** across zones `3002` (Hyjal Summit, 20m) and `3003` (The Barrow Deeps, 10m). Multi-language reports (Korean, French, German, Spanish, Russian) were normalized by **exact spell ID** rather than text string, preventing localized undercounting, and `Deathbringer`'s `Shadow Bolt` (`1305398`) was separated from `Shadow Oil` (`350026`). Top-4 vs mid-page comparisons measure **observed usage**, not controlled causal effects: kill speed, gear (`Ironfoe` + `Persuader` median `1,423.9 DPS` on `n=5` top Hyjal kills) and guild comp still confound raw DPS differences. Full collection scripts, raw HTML/JSON extracts and analyzer outputs live locally in `D:\\agent-data\\kevinsstuff\\warrior-wcl\\`." }
+  ]
+}
