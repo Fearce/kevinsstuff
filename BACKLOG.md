@@ -15,6 +15,8 @@ _(none: claim from Ready)_
 
 ## Done (newest first; keep the last 20)
 
+- 2026-12-19 **[Fury Warrior](https://kevinsstuff.com/blog/fury-warrior-rotation/) & [Arms Warrior](https://kevinsstuff.com/blog/arms-warrior-rotation/) rotation blog posts from 4,200 WoW Forever parses** (41ae989, Cinder Flume): [deploy 50547990856](https://github.com/Fearce/kevinsstuff/actions/runs/50547990856) passed; live desktop (1440px) and mobile (390px) Playwright checks verified `release.json` `41ae989`, `HTTP 200` on both posts, 3 stats, 3 charts each (8/9 tables), dark default theme, 0 errors and 0 horizontal overflow. Collected in one single-connection Brave CDP session (`0` failures); scripts and extracts in `D:\agent-data\kevinsstuff\warrior-wcl\`.
+
 - 2026-12-19 **[Enhancement Shaman rotation blog post](https://kevinsstuff.com/blog/enhancement-shaman-rotation/) from 2,100 WoW Forever parses** (b74c878, Cinder Flume): [deploy 50545968666](https://github.com/Fearce/kevinsstuff/actions/runs/50545968666) passed; live desktop and 390px mobile Playwright checks verified `release.json` `b74c878`, 3 stats, 3 charts, 9 tables, dark default theme, 0 errors and 0 horizontal overflow. Scripts and extracts in `D:\agent-data\kevinsstuff\enh-shaman-wcl\`.
 
 - 2026-12-19 **[Vow programming language blog post](https://kevinsstuff.com/blog/vow-agent-programming-language/) and static code block support** (77cf02f, Beryl Spindletoe): [deploy 50545214600](https://github.com/Fearce/kevinsstuff/actions/runs/50545214600) passed; live desktop (1440×900) and mobile (390×844) checks verified HTTP 200 on `/blog/` and the post, zero console errors, zero horizontal overflow, dark/light theme toggle, stat cards, and both `.vow`/`vow.toml` code blocks.
