@@ -36,7 +36,7 @@ The blog lives at [kevinsstuff.com/blog/](https://kevinsstuff.com/blog/), linked
 A post is one JSON file, `content/blog/<slug>.json`, served at `/blog/<slug>/`. The file name must equal its `slug`; [`content/post.schema.json`](content/post.schema.json) describes every field. The body is a list of blocks:
 
 - `p` and `h2` hold text. Text anywhere in a post accepts `**bold**`, `` `code` `` and `[label](https://…)` or `[label](/path)` links; everything else is escaped, and any other link target fails `npm run check`.
-- `list` (with `"ordered": true` for numbers), `table` (`"numeric": true` right-aligns the number columns) and `stats` (big headline numbers with a label and a detail line).
+- `list` (with `"ordered": true` for numbers), `code` (monospace `<pre><code>` block with optional `lang` and `caption`), `table` (`"numeric": true` right-aligns the number columns) and `stats` (big headline numbers with a label and a detail line).
 - `chart` draws horizontal bars, stacking up to four series per row (negative values extend left of zero), with an optional measured `total` tick and a `[low, high]` `range` whisker per row. Every chart ships a legend, a hover/focus tooltip per row, a screen-reader label per row and a "Show the numbers as a table" view. Its four colours are fixed in `src/styles.css` (`--chart-0` to `--chart-3`) and pass a colour-blindness separation check against the page background; change them only after re-running that check.
 
 Posts list newest first by `date`; reading time is counted from the words. Blog pages ship no JavaScript.

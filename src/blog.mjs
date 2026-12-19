@@ -55,6 +55,7 @@ function blockText(block) {
     case 'table': return [...block.head, ...block.rows.flat()].join(' ');
     case 'stats': return block.items.map(item => `${item.value} ${item.label} ${item.detail || ''}`).join(' ');
     case 'chart': return `${block.title} ${block.caption || ''}`;
+    case 'code': return `${block.caption || ''} ${block.text}`;
     default: return block.text;
   }
 }
@@ -187,9 +188,18 @@ function stats(block) {
   return `<dl class="post-stats">${block.items.map(item => `<div><dt>${escape(item.label)}</dt><dd><span class="post-stat-value">${escape(item.value)}</span>${item.detail ? `<span class="post-stat-detail">${inline(item.detail)}</span>` : ''}</dd></div>`).join('')}</dl>`;
 }
 
+function codeBlock(block) {
+  const lang = block.lang ? `<span class="post-code-lang">${escape(block.lang)}</span>` : '';
+  const caption = block.caption || block.lang
+    ? `<figcaption>${block.caption ? `<span>${inline(block.caption)}</span>` : ''}${lang}</figcaption>`
+    : '';
+  return `<figure class="post-figure post-code">${caption}<pre tabindex="0"><code>${escape(block.text)}</code></pre></figure>`;
+}
+
 function renderBlock(block) {
   switch (block.type) {
     case 'h2': return `<h2>${inline(block.text)}</h2>`;
+    case 'code': return codeBlock(block);
     case 'list': return `<${block.ordered ? 'ol' : 'ul'} class="post-list">${block.items.map(item => `<li>${inline(item)}</li>`).join('')}</${block.ordered ? 'ol' : 'ul'}>`;
     case 'table': return table(block);
     case 'stats': return stats(block);

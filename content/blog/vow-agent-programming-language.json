@@ -1,0 +1,151 @@
+{
+  "slug": "vow-agent-programming-language",
+  "title": "Vow: I built a programming language for my AI agents",
+  "date": "2026-12-19",
+  "summary": "Anthropic's Rattle got me wondering what a language designed for AI coding agents would look like. Twelve hours later my agents had built Vow, compiled a 123k-line WoW bot in it, and retired the old Python version.",
+  "tags": ["AI Agents", "Compilers", "Rust", "World of Warcraft"],
+  "body": [
+    {
+      "type": "stats",
+      "items": [
+        { "value": "12 h", "label": "Idea to production", "detail": "10:57 compiler v0.1 to retiring Python at 21:52" },
+        { "value": "123k", "label": "Lines of Vow", "detail": "82 files, 3,484 functions, 81% pure" },
+        { "value": "0.4 ms", "label": "Live combat ticks", "detail": "385–403 µs combat, 92–113 µs reads, 3.98 MB exe" }
+      ]
+    },
+    {
+      "type": "p",
+      "text": "I run hundreds of agent-hours of coding every day across my own projects. When Anthropic released Rattle — a language pitched for AI agents with formal verification built in — I asked my agents whether we should adopt it, or steal its best ideas and build my own personal language from the ground up."
+    },
+    {
+      "type": "p",
+      "text": "The trade-off was obvious once we looked closely. A brand-new verification language pays two heavy taxes on day one: models have zero pretraining on its syntax, and you lose the libraries and platform support you need to ship real software. What I actually wanted was **Rust-level native performance and the entire crates.io ecosystem**, wrapped in rules designed specifically around how AI agents fail."
+    },
+    {
+      "type": "p",
+      "text": "So we built **Vow** (`.vow`): a Rust-hosted compiler with zero external crate dependencies (16 Rust files, 7,247 lines) that compiles `.vow` projects straight down to native Rust binaries while enforcing explicit capabilities, a compile-time architectural firewall, executable contracts, automatic property tests, and strict agent guardrails."
+    },
+    {
+      "type": "h2",
+      "text": "What Vow looks like"
+    },
+    {
+      "type": "p",
+      "text": "If you know Rust, you can read Vow immediately — which means every frontier model can write it on the first try without burning tokens fighting unfamiliar syntax. The differences live at the function and struct boundaries:"
+    },
+    {
+      "type": "code",
+      "lang": "vow",
+      "caption": "Pure by default, with struct invariants, preconditions, postconditions and #[never_panics].",
+      "text": "#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Position {\n    pub notional_usd: u64,\n    pub max_notional_usd: u64,\n}\ninvariant cap_respected: self.notional_usd <= self.max_notional_usd\ninvariant positive_cap: self.max_notional_usd > 0\n\n#[never_panics]\npub fn evaluate_order(pos: &Position, order_usd: u64) -> RiskDecision\n    requires order_usd > 0\n    ensures |decision| match decision {\n        RiskDecision::Approve { allowed_usd } => {\n            *allowed_usd > 0\n                && (*allowed_usd as u128) + (pos.notional_usd as u128)\n                    <= (pos.max_notional_usd as u128)\n        }\n        RiskDecision::Reject { .. } => true,\n    }\n{\n    let headroom = pos.max_notional_usd.saturating_sub(pos.notional_usd);\n    if headroom == 0 {\n        return RiskDecision::Reject { reason: \"position at max exposure\" };\n    }\n    RiskDecision::Approve { allowed_usd: order_usd.min(headroom) }\n}"
+    },
+    {
+      "type": "p",
+      "text": "Every rule in Vow maps to a failure mode I have actually watched AI agents hit in real repos:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**Pure by default, explicit capabilities (`effects [...]`).** A function with no `effects` clause cannot touch disk, network, processes, OS input or the clock (`VOW-E201`). Agents cannot quietly sneak a file write or a mouse click into decision logic.",
+        "**A compile-time architectural firewall (`[policy.restrict_effects]`).** `vow.toml` locks sensitive capabilities to named boundary modules (`VOW-E204`). Even if an agent declares `effects [win32_input]` inside a planner module, the compiler rejects it.",
+        "**Contracts that write their own property tests.** `requires`, `ensures`, `invariant` and `old(...)` compile into runtime checks (`--contracts check|debug|off`) and automatically generate deterministic property-based tests with edge-case seeding and shrinking when you run `vow test`.",
+        "**Rattle-inspired safety annotations.** `#[never_panics]` (`VOW-E403`) forbids panicking constructs, `#[total]` plus `decreases` (`VOW-E404`) guards loop termination, `loop_invariant` checks state every iteration, and `ghost { ... }` verification blocks compile away completely when contracts are off.",
+        "**One canonical way.** No `.unwrap()` or `.expect()` outside tests (`VOW-E301`), no wildcard `use foo::*;` imports (`VOW-E302`), no `todo!()` or `unimplemented!()` placeholders (`VOW-E303`), and no `unsafe` block without both `effects [unsafe_ffi]` and a `// SAFETY:` justification on the line above (`VOW-E304`).",
+        "**Fast, LLM-native diagnostics.** `vow check --fast --format json` checks syntax, effects, firewall rules and guardrails across 123k lines in **0.89 seconds** before invoking `rustc`, and full `vow check` remaps Rust type and borrow errors back onto `.vow` line numbers with structured fix hints."
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "toml",
+      "caption": "The actual five-rule capability firewall from wowforever_vow/vow.toml.",
+      "text": "[capabilities]\ncustom = [\"win32_mem_read\", \"win32_input\", \"win32_overlay\", \"worldnav\", \"win32_desktop\"]\n\n[policy.restrict_effects]\nwin32_mem_read = [\"win32_ffi\", \"memory_reader\", \"player_reader\", \"client_tables\", \"macro_reader\", \"entity_reader\", \"party_reader\", \"inventory_reader\", \"quest_reader\", \"native_ui\", \"character_select\", \"world_screen\", \"relog_supervisor\", \"main\"]\nwin32_input    = [\"win32_ffi\", \"input_driver\", \"chat_command\", \"relog_supervisor\", \"main\"]\nwin32_overlay  = [\"win32_ffi\", \"overlay\", \"gui_control\", \"gui_rotation_editor\", \"main\"]\nwin32_desktop  = [\"win32_desktop\", \"relog_supervisor\", \"main\"]\nunsafe_ffi     = [\"win32_desktop\", \"win32_ffi\", \"memory_reader\", \"input_driver\", \"overlay\", \"gui_control\", \"gui_rotation_editor\"]"
+    },
+    {
+      "type": "h2",
+      "text": "The stress test: rewriting my WoW bot in one day"
+    },
+    {
+      "type": "p",
+      "text": "A toy Fibonacci benchmark proves nothing, so right after v0.2 compiled we pointed Vow at my biggest real-time codebase: my multi-account World of Warcraft automation suite. The old version was written in Python and had hit every ceiling CPython has — GIL contention across reader and UI threads, 150–540 ms stalls, and multi-gigabyte memory growth under long runs."
+    },
+    {
+      "type": "p",
+      "text": "I let my agents loose in parallel on the port. Within the same day, the native Vow bot was reading live game memory, healing my Holy Priest run in Dire Maul, steering with native right-button mouselook flicks, running Detour 3D navmesh routes, repairing gear, managing relog schedules across every lane, and out-leveling the Python bot unattended."
+    },
+    {
+      "type": "table",
+      "caption": "Timeline of Vow's first day (19 December 2026, Copenhagen time).",
+      "head": ["Time", "Milestone", "What landed"],
+      "rows": [
+        ["10:57", "Vow v0.1", "Initial Rust-hosted compiler, capability checker, contracts, property-test generator and agent skill."],
+        ["11:11", "Vow v0.2", "Added `#[never_panics]`, `#[total]`, `ghost` blocks, `[policy.restrict_effects]` firewall and `vow audit`."],
+        ["11:23", "First bot build", "16 modules (10,122 lines) with read-only Win32 memory, guarded input, 9 class policies and 80 tests."],
+        ["12:21", "Sub-millisecond reads", "Added per-tick `region_pass` cache, FNV-1a binding hash cache and 80 ms object table cache."],
+        ["18:36", "Live 1-hour proof", "Unattended Lane C Paladin run: 0 deaths, 0 stalls, ~9.3k XP/h vs 5–6k XP/h on the Python lanes."],
+        ["21:52", "Python retired", "All bot lanes permanently switched to `wowforever_vow.exe`; old Python bot banned for new work."]
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "What the numbers actually look like"
+    },
+    {
+      "type": "p",
+      "text": "Every number below was measured directly from the compiler, `vow audit`, and the live Windows lanes running `wowforever_vow.exe` on 19 December 2026."
+    },
+    {
+      "type": "table",
+      "numeric": true,
+      "caption": "Measured compiler, codebase audit and live runtime metrics for Vow v0.2 and wowforever_vow.",
+      "head": ["Metric", "Measured value", "Notes"],
+      "rows": [
+        ["Vow compiler size", "7,247 lines", "16 Rust files, 0 external crates, 17/17 tests passing"],
+        ["Bot codebase size", "123,521 lines", "82 `.vow` files across 192 commits in one day"],
+        ["Pure functions", "2,815 / 3,484", "**80.8%** pure (`effects []`), 669 effectful"],
+        ["Safety coverage", "2,571 `#[never_panics]`", "163 contracted functions, 13 invariant structs, 5 firewall rules (0 violations)"],
+        ["Fast static check (`vow check --fast`)", "0.89 s", "Full syntax, effect, firewall and guardrail check on all 82 files"],
+        ["Full test suite (`vow test`)", "632 tests in 9.7 s", "Unit tests, auto-generated property tests and live Detour navmesh tests"],
+        ["Release binary & live RAM", "3.98 MB exe", "9.1 MB RSS per supervisor, 27.6–28.8 MB per live lane host"],
+        ["Live `read_sample` latency", "92–113 µs p50", "10,647 reads/sec on Lane A, 6,612 reads/sec on Lane C"],
+        ["Live `read_live_combat` latency", "385–403 µs p50", "2,480 ticks/sec on Lane A, 2,177 ticks/sec on Lane C"],
+        ["Interactive Dire Maul tick", "1.1 ms p50", "0 freezes, 96.3–100% active time, 100% Prayer of Mending uptime"]
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "What actually worked — and what is still rough"
+    },
+    {
+      "type": "p",
+      "text": "Building a language around your own agent workflow sounds like a gimmick until you watch ten parallel agent sessions edit 82 files in one afternoon. Three parts of Vow immediately earned their keep:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**The firewall stops silent architectural drift.** Without a compiler check, agents eventually reach for a quick file read or Win32 call inside a pure planner. With `[policy.restrict_effects]`, `vow check --fast` catches it in under a second and points straight at the allowed modules.",
+        "**Zero-stub guardrails cut review overhead.** Forbidding `.unwrap()`, wildcard imports and `todo!()` at the language level means agents cannot hand back half-finished code that compiles and panics an hour later on a live lane.",
+        "**Familiar syntax beats clever syntax.** Because `.vow` is a thin layer over Rust, agents spent their tokens solving real game bugs instead of guessing how to write a loop or borrow a slice."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "It is also important to be honest about what Vow is **not** (yet):"
+    },
+    {
+      "type": "list",
+      "items": [
+        "**It is not a theorem prover.** Unlike Rattle or Lean, Vow checks `requires`, `ensures` and `decreases` via runtime assertions and generated property tests rather than an SMT proof. That trades mathematical certainty for shipping 123k lines on day one.",
+        "**Full type-checking still pays Rust compile time.** `vow check --fast` takes under a second, but full `vow check` and `vow test` still delegate to `rustc` and `cargo`, so a cold compile takes tens of seconds.",
+        "**A fast binary does not fix domain bugs.** Even with zero freezes and sub-millisecond reads, we still spent the evening fixing real WoW edge cases — a 2D quest coordinate snapping onto a building roof instead of the ground floor, corpse-run timers, and dense furbolg camps. Vow just made every fix safer to ship and faster to verify."
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Vow is still v0.2 and lives in a private repo for now while I keep dogfooding it on my own projects. As an experiment in shaping a language specifically for AI coding agents, though, day one already paid for itself."
+    },
+    {
+      "type": "p",
+      "text": "Measured on 19 December 2026 across `vow 0.2.0` (`rustc 1.93.1`) and live Windows lanes running `wowforever_vow.exe`."
+    }
+  ]
+}

@@ -27,6 +27,7 @@ function fixture() {
       { type: 'h2', text: 'Method' },
       { type: 'list', items: ['One **bold** step', 'A [link](https://example.com/x)'] },
       { type: 'table', numeric: true, caption: 'Numbers', head: ['Spec', 'Gain'], rows: [['Fury', '+23%']] },
+      { type: 'code', lang: 'vow', caption: 'Contract example', text: 'pub fn ok(x: u32) -> bool\n    requires x < 10\n{\n    x < 10\n}' },
       chart,
     ] },
   ];
@@ -47,9 +48,10 @@ test('invalid posts fail with the path of the broken field', () => {
     [posts => { posts[1].slug = 'older'; }, /duplicate slug: older/],
     [posts => { posts[0].body = [{ type: 'quote', text: 'x' }]; }, /body\[0\]\.type/],
     [posts => { posts[1].body[3].rows = [['Fury']]; }, /rows\[0\].*2 cells/],
-    [posts => { delete posts[1].body[4].rows[1].values.rest; }, /rows\[1\]\.values\.rest/],
-    [posts => { posts[1].body[4].rows[0].range = [30, 17]; }, /range/],
-    [posts => { delete posts[1].body[4].totalLabel; }, /totalLabel/],
+    [posts => { delete posts[1].body[5].rows[1].values.rest; }, /rows\[1\]\.values\.rest/],
+    [posts => { posts[1].body[5].rows[0].range = [30, 17]; }, /range/],
+    [posts => { delete posts[1].body[5].totalLabel; }, /totalLabel/],
+    [posts => { posts[1].body[4].text = '   '; }, /body\[4\]\.text/],
     [posts => { posts[0].body[0].text = 'Click [here](javascript:alert(1))'; }, /unsafe link target/],
     [posts => { posts[0].body[0].text = 'A [link](//evil.example)'; }, /unsafe link target/],
   ];
@@ -115,6 +117,7 @@ test('a post renders its blocks, and its chart has a legend, labelled rows, tool
   assert.match(html, /<span class="post-stat-value">\+23%<\/span>/);
   assert.match(html, /<li>One <strong>bold<\/strong> step<\/li>/);
   assert.match(html, /<table class="post-table post-table--numeric">/);
+  assert.match(html, /<figure class="post-figure post-code">.*<span class="post-code-lang">vow<\/span>.*<pre tabindex="0"><code>pub fn ok\(x: u32\) -&gt; bool\n    requires x &lt; 10/s);
   assert.match(html, /<ul class="chart-legend">.*Own hits.*Rest of damage.*Measured total.*95% interval/s);
   assert.match(html, /aria-label="Fury Warrior: Own hits \+11\.0%, Rest of damage \+10\.0%, Measured total \+23\.0%, 95% interval \+17\.0% to \+30\.0%"/);
   assert.equal((html.match(/class="chart-tip" role="tooltip"/g) || []).length, 2);

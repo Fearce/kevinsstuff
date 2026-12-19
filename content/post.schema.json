@@ -19,6 +19,7 @@
       "required": ["type"],
       "oneOf": [
         { "properties": { "type": { "enum": ["p", "h2"] }, "text": { "$ref": "#/$defs/text" } }, "required": ["text"] },
+        { "properties": { "type": { "const": "code" }, "lang": { "$ref": "#/$defs/text" }, "caption": { "$ref": "#/$defs/text" }, "text": { "$ref": "#/$defs/text" } }, "required": ["text"] },
         { "properties": { "type": { "const": "list" }, "ordered": { "type": "boolean" }, "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } } }, "required": ["items"] },
         {
           "properties": {

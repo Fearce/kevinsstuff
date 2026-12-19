@@ -103,10 +103,17 @@ function validateChart(block, path) {
   if (block.rows.some(row => row.range !== undefined)) text(block.rangeLabel, `${path}.rangeLabel`);
 }
 
+function validateCode(block, path) {
+  text(block.text, `${path}.text`);
+  if (block.lang !== undefined) text(block.lang, `${path}.lang`);
+  if (block.caption !== undefined) postText(block.caption, `${path}.caption`);
+}
+
 function validateBlock(block, path) {
   object(block, path);
   switch (block.type) {
     case 'p': case 'h2': return postText(block.text, `${path}.text`);
+    case 'code': return validateCode(block, path);
     case 'list':
       if (block.ordered !== undefined && typeof block.ordered !== 'boolean') fail(`${path}.ordered`, 'expected true or false');
       return textList(block.items, `${path}.items`);
@@ -115,7 +122,7 @@ function validateBlock(block, path) {
       return validateTable(block, path);
     case 'stats': return validateStats(block, path);
     case 'chart': return validateChart(block, path);
-    default: return fail(`${path}.type`, 'expected p, h2, list, table, stats or chart');
+    default: return fail(`${path}.type`, 'expected p, h2, code, list, table, stats or chart');
   }
 }
 
