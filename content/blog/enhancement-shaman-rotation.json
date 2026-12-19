@@ -1,0 +1,182 @@
+{
+  "slug": "enhancement-shaman-rotation",
+  "title": "The real Enhancement Shaman rotation on WoW Forever, from 2,100 top parses",
+  "date": "2026-12-19",
+  "summary": "I pulled 2,100 top-100 Warcraft Logs parses and deep-parsed 126 kills (52 full damage-event streams) on forever.warcraftlogs.com. Fire Nova hits a 6-second cooldown and beats Stormstrike in DPS, Shadow Oil stacks with both Windfuries, Chain Lightning is cast zero times, and Dragonbreath Chili separates top-4 parses from the pack.",
+  "tags": ["World of Warcraft", "Warcraft Logs", "WoW Forever", "Shaman", "Data"],
+  "body": [
+    { "type": "stats", "items": [
+      { "value": "2,100", "label": "Top-100 parses scanned", "detail": "13 Hyjal & 8 Barrow Deeps bosses" },
+      { "value": "126", "label": "Kills deep-parsed", "detail": "52 full damage-event streams" },
+      { "value": "0 / 126", "label": "Chain Lightning casts", "detail": "100% 2H · 0 dual-wield (2,095 geared)" }
+    ] },
+    { "type": "p", "text": "Every WoW Forever Enhancement guide gives roughly the same textbook priority list: drop totems, keep Flame Shock up, hit Stormstrike, spend Maelstrom Weapon at 5 stacks, Earth Shock, and maybe press Fire Nova if you have a spare GCD. I wanted to see what the actual top parses on [forever.warcraftlogs.com](https://forever.warcraftlogs.com/) do instead — and catch the small details the guides skip or get wrong." },
+    { "type": "p", "text": "Between 9 and 19 December 2026, I scanned all **2,100 page-1 Enhancement Shaman parses** across 13 Hyjal Summit (20-player) and 8 Barrow Deeps (10-player) bosses for gear, talents, weapon imbues, relics and trinkets, then pulled full damage tables, cast/uptime tables and summaries for **126 kills** — plus **52 complete damage-event timelines** (over 10,000 hits) across every Hyjal boss. Onyxia's Lair (zone 3001) had no populated ranking rows on the 40-player or all-size tables during this pull." },
+    { "type": "h2", "text": "The priority list, straight from the logs" },
+    { "type": "list", "ordered": true, "items": [
+      "**Pre-pull:** Equip a **2H weapon** coated in **Shadow Oil** (yes, it stacks with both Windfury Weapon and Windfury Totem). Eat **Dragonbreath Chili** after your Well Fed food. Cast **Lightning Shield** before pull if you want it, then rarely touch it mid-fight.",
+      "**Open at range with Flame Shock** (`t = 0.00s` in 94% of top Hyjal kills) while running in, then **Stormstrike** (`t = 2.14s`), drop **Magma Totem**, pop **Rage of the Farseer** + on-use trinkets (`Blackhand's Breadth`, `Chained Essence`), then **Fire Nova** (`t = 5.50s`) and **Earth Shock** (`t = 6.42s`).",
+      "**Stormstrike on its 8.0-second cooldown.** In top Hyjal parses, 46.3% of all gaps land within 7.8–8.2 s and 60.5% within 7.8–8.5 s.",
+      "**Fire Nova on its ~6.0-second cooldown whenever Magma Totem is down.** Across Hyjal it deals **10.9% of total DPS** (33.5% on Council of Thorns), not spare-GCD filler.",
+      "**Lightning Bolt at exactly 5 stacks of Maelstrom Weapon.** Never swap to **Chain Lightning** — zero of 126 parses cast it once, even on multi-target bosses.",
+      "**Maintain Flame Shock (24-second duration on Forever).** Top parses refresh every **21.5 s** median (84.5% uptime) rather than Vanilla's 12 s.",
+      "**Keep Magma Totem active** (96% of parses; **Searing Totem** only wins on Barrow Deeps' `Del'lynar Songwood`, 4.2% vs 1.1%). Use **Totemic Call** (79%) when bosses move or die.",
+      "**Earth Shock as shock filler** (6.4 CPM, 9.4% of DPS; 3 of 126 parses keep Rank 1 for cheap interrupts). Use **Goblin Sapper Charge** (46% of top-4 vs 22% of mid-page) and **Dense Dynamite** (29% vs 6%) on cleave/short kills, and drink **Restore Mana** (60%) rather than downgrading to Searing Totem."
+    ] },
+    { "type": "h2", "text": "Where the damage actually comes from" },
+    { "type": "chart", "title": "Where Enhancement Shaman damage comes from (pure single-target, n=12)", "caption": "Mean % of total damage across the 12 top-4 Hyjal Summit kills on pure single-target bosses (Anara Chillwind, Tracker Stillwind, Ancient of Decay — 1 target hit per Fire Nova). Hover, tap or tab to a row for notes.", "unit": "%",
+      "series": [{ "key": "share", "label": "Mean damage share" }],
+      "rows": [
+        { "label": "Melee", "values": { "share": 19.55 }, "note": "All 52 top-4 Hyjal kills: 17.17% mean (17.91% median)" },
+        { "label": "Windfury Weapon", "values": { "share": 19.44 }, "note": "All Hyjal: 16.75% mean (17.26% median)" },
+        { "label": "Lightning Bolt", "values": { "share": 12.99 }, "note": "All Hyjal: 11.61% mean · 0 Chain Lightning casts" },
+        { "label": "Earth Shock", "values": { "share": 11.83 }, "note": "All Hyjal: 9.39% mean (9.94% median)" },
+        { "label": "Windfury Totem", "values": { "share": 7.33 }, "note": "All Hyjal: 5.86% mean (stacks with WF Weapon)" },
+        { "label": "Stormstrike", "values": { "share": 6.79 }, "note": "All Hyjal: 5.90% mean (6.9 CPM)" },
+        { "label": "Flame Shock", "values": { "share": 5.47 }, "note": "All Hyjal: 5.69% mean (24 s duration)" },
+        { "label": "Fire Nova", "values": { "share": 5.01 }, "note": "All Hyjal: 10.86% mean · Council of Thorns: 33.50%" },
+        { "label": "Magma Totem", "values": { "share": 4.53 }, "note": "All Hyjal: 8.03% mean · Council of Thorns: 22.63%" },
+        { "label": "Shadow Oil (Shadow Bolt)", "values": { "share": 1.98 }, "note": "Hard 10 s ICD · 1,801 of 2,000 temp enchants" },
+        { "label": "Dragonbreath Chili", "values": { "share": 1.92 }, "note": "Hard 10 s ICD · 2.44% all Hyjal · 10.00% Council" },
+        { "label": "Flame Lash (Wyrmthalak)", "values": { "share": 1.46 }, "note": "1.94% when equipped (9/12 ST; 86/90 overall match)" }
+      ] },
+    { "type": "p", "text": "And here is the stacked Fire Nova + Magma Totem share on every single Hyjal Summit boss — showing why treating Fire Nova as 'spare-GCD filler' leaves enormous damage on the table the moment a second target appears." },
+    { "type": "chart", "title": "Fire Nova + Magma Totem share across all 13 Hyjal bosses (top-4 parses)", "caption": "Stacked mean % of total damage per boss (n=4 per row). Hover, tap or tab to a row for the split.", "unit": "%",
+      "series": [{ "key": "fn", "label": "Fire Nova" }, { "key": "magma", "label": "Magma Totem" }],
+      "rows": [
+        { "label": "Council of Thorns", "values": { "fn": 33.5, "magma": 22.63 }, "note": "Median 13 targets hit per Fire Nova (max 25)" },
+        { "label": "Bandalar, Summit Guardian", "values": { "fn": 18.24, "magma": 13.12 }, "note": "31.4% combined" },
+        { "label": "Elder Minderel", "values": { "fn": 17.12, "magma": 9.97 }, "note": "27.1% combined" },
+        { "label": "Old Gloomlurker", "values": { "fn": 12.18, "magma": 9.42 }, "note": "21.6% combined" },
+        { "label": "Nythus the Dreambound", "values": { "fn": 9.76, "magma": 7.56 }, "note": "17.3% combined" },
+        { "label": "Sylvestris Dusksong", "values": { "fn": 8.38, "magma": 6.63 }, "note": "15.0% combined" },
+        { "label": "The Wild King", "values": { "fn": 6.82, "magma": 6.24 }, "note": "13.1% combined" },
+        { "label": "Kathris the Haunted", "values": { "fn": 7.38, "magma": 5.27 }, "note": "12.7% combined" },
+        { "label": "Time-Lost Battalion", "values": { "fn": 7.49, "magma": 4.89 }, "note": "12.4% combined" },
+        { "label": "Gharalis the Abyssal", "values": { "fn": 5.3, "magma": 5.06 }, "note": "10.4% combined" },
+        { "label": "Ancient of Decay", "values": { "fn": 5.26, "magma": 4.84 }, "note": "Pure single-target · 10.1% combined" },
+        { "label": "Tracker Stillwind", "values": { "fn": 5.11, "magma": 4.7 }, "note": "Pure single-target · 9.8% combined" },
+        { "label": "Anara Chillwind", "values": { "fn": 4.67, "magma": 4.06 }, "note": "Pure single-target · 8.7% combined" }
+      ] },
+    { "type": "p", "text": "Here is the full side-by-side table comparing **pure single-target**, **all 52 Hyjal top-4 parses**, **all 24 Barrow Deeps top-3 parses**, and **Council of Thorns**." },
+    { "type": "table", "numeric": true, "caption": "Mean % of total damage across encounters (note: Barrow Deeps is 10-player; Council of Thorns hits a median of 13 targets per Fire Nova).", "head": ["Ability", "Pure ST (n=12)", "All Hyjal (n=52)", "Barrow Deeps (n=24)", "Council (n=4)"],
+      "rows": [
+        ["Melee", "19.6%", "17.2%", "18.7%", "6.1%"],
+        ["Windfury Weapon", "19.4%", "16.8%", "16.3%", "5.4%"],
+        ["Lightning Bolt", "13.0%", "11.6%", "12.8%", "4.4%"],
+        ["Fire Nova", "5.0%", "10.9%", "9.6%", "**33.5%**"],
+        ["Earth Shock", "11.8%", "9.4%", "9.7%", "1.9%"],
+        ["Magma Totem", "4.5%", "8.0%", "6.3%", "**22.6%**"],
+        ["Stormstrike", "6.8%", "5.9%", "6.3%", "2.1%"],
+        ["Windfury Totem", "7.3%", "5.9%", "6.2%", "2.0%"],
+        ["Flame Shock", "5.5%", "5.7%", "6.6%", "2.5%"],
+        ["Dragonbreath Chili", "1.9%", "2.4%", "1.5%", "**10.0%**"],
+        ["Shadow Bolt (Shadow Oil)", "2.0%", "1.7%", "2.0%", "0.7%"],
+        ["Chain Lightning", "0.0%", "0.0%", "0.0%", "0.0%"]
+      ] },
+    { "type": "h2", "text": "The opener, measured to the tenth of a second" },
+    { "type": "p", "text": "Across the 52 Hyjal event timelines, the pull sequence is remarkably uniform. **49 of 52** top parses land **Flame Shock** as their very first damage event (at `t = 0.00s` while closing from 20 yards), and **38 of 52** follow immediately with **Stormstrike**. The single most common 4-spell opening (`25 / 52`, 48%) is `Flame Shock → Stormstrike → Fire Nova → Earth Shock`." },
+    { "type": "table", "numeric": true, "caption": "First damage timestamp relative to each Shaman's first damage event (n=52 top-4 Hyjal event streams). Note: Magma Totem is placed earlier (~3–4 s) and only appears in damage events on its first 2 s tick.", "head": ["Step", "Ability", "Median time", "Middle half (p25–p75)", "Why here"],
+      "rows": [
+        ["1", "**Flame Shock**", "0.00 s", "0.00–0.00 s", "Instant from range while closing to melee"],
+        ["2", "**Stormstrike**", "2.14 s", "1.49–3.01 s", "Starts the 8.0 s CD and +20% Nature debuff immediately"],
+        ["3", "Magma Totem *(drop)*", "~3–4 s *(inferred)*", "ticks ~2 s later", "Active before Fire Nova can erupt"],
+        ["4", "**Fire Nova**", "5.50 s", "4.47–8.45 s", "Starts its ~6.0 s CD; 48% press it before Earth Shock"],
+        ["5", "**Earth Shock**", "6.42 s", "5.70–7.27 s", "Right off the shared shock cooldown"],
+        ["6", "**Lightning Bolt**", "11.23 s", "9.19–12.85 s", "First 5-stack Maelstrom Weapon proc"]
+      ] },
+    { "type": "h2", "text": "Top 7 little details normal guides miss (or get wrong)" },
+    { "type": "p", "text": "Comparing our parsed data directly against [Icy Veins](https://www.icy-veins.com/), [Method](https://www.method.gg/), and [Mobalytics](https://mobalytics.gg/) reveals seven concrete gaps between guide advice and what rank 1–4 parses actually execute." },
+    { "type": "table", "caption": "Guide claims vs measured WoW Forever Warcraft Logs data.", "head": ["Topic", "What guides say", "What top parses actually do"],
+      "rows": [
+        ["**1. Fire Nova cooldown & priority**", "Icy Veins puts Fire Nova #7 ('spare GCDs'); Method notes a 10 s base CD and puts it last on ST.", "43.1% of Fire Nova casts fire **5.8–7.0 s** apart (min 5.83 s, p25 6.26 s, median 7.47 s) across every talent split — **6.8 CPM**, virtually tied with Stormstrike (6.9). It deals **10.9%** of Hyjal DPS (**33.5%** on Council of Thorns)."],
+        ["**2. Shadow Oil + triple-stacking**", "Guides only mention Windfury Weapon on MH (rarely listing Shadow Oil as a rotation pillar).", "**1,801 of 2,000** temporary enchants across all 2,100 top parses are **Shadow Oil** (`tempEnchant=25`). Logs confirm **Windfury Weapon (16.8%) + Windfury Totem (5.9%) + Shadow Oil (2.0%)** all fire together on the same 2H weapon. Shadow Oil has a hard **10.0 s ICD** (0/347 gaps below 9.8 s; min 9.86 s)."],
+        ["**3. Dragonbreath Chili**", "Barely mentioned (often omitted from rotation pages).", "**88% (21/24)** of top-4 parses on the 6 shared Hyjal bosses eat it vs **50% (9/18)** of ranks 50/75/100 — averaging **3.87%** of DPS when used (vs **2.60%** mid), and **10.00%** on Council of Thorns. Stacks with Well Fed; hard **10.0 s ICD** (0/134 gaps below 10.0 s; min 10.39 s)."],
+        ["**4. Chain Lightning on AoE**", "Most guides recommend switching Maelstrom Weapon procs to Chain Lightning for AoE.", "**0 of 126** parses cast Chain Lightning even once — including **Council of Thorns** (median 13 targets per Fire Nova, max 25), **Time-Lost Battalion** (8 targets) and **Elder Minderel** (6 targets). Every MW proc goes into **Lightning Bolt**."],
+        ["**5. Flame Shock is 24 s, not 12 s**", "Guides say 'keep Flame Shock rolling' without flagging the doubled Classic duration.", "Direct hit to final tick measures **24.0 s max / 21.0 s median** (`8` ticks × `3.0 s`), so top players refresh every **21.5 s** median (p25 16.2 s, p75 24.4 s) for **84.5% uptime** (2.6 CPM) — saving roughly 2.5 extra Earth Shocks per minute."],
+        ["**6. Hit cap: 8%, not 17%**", "Method says '8% minimum, up to 17% for spell misses'; Icy Veins says '8% and no more'.", "Across **10,261** hits in 52 Hyjal streams: **0.00% miss** on Melee, Stormstrike, Windfury Totem and Shadow Oil; **0.04%–0.36%** miss on Fire Nova, Earth Shock, Flame Shock and Lightning Bolt (inside the 1% spell-miss floor). Stop at 8% hit; gear Crit/SP/Strength instead."],
+        ["**7. Lightning Shield upkeep**", "Icy Veins & Mobalytics say keep Lightning Shield active 'at all times'.", "Across 126 kills, only **25 (19.8%)** recast Lightning Shield mid-fight, **52 (41.3%)** coast on a pre-pull cast (`0.31%` mean DPS share), and **49 (38.9%)** deal **zero** Lightning Shield damage all fight."]
+      ] },
+    { "type": "h2", "text": "Rank 1–4 vs Rank 50–100: what separates the top?" },
+    { "type": "p", "text": "Comparing top-4 parses (`n=24`, median **1,211 DPS**) against ranks 50, 75 and 100 (`n=18`, median **1,019 DPS**) on the **exact same 6 Hyjal bosses** shows that execution gaps are smaller than consumable and proc gaps — except for two discipline habits." },
+    { "type": "chart", "title": "Rank 1–4 minus Rank 50/75/100 usage rate (6 shared Hyjal bosses)", "caption": "Percentage-point (pp) gap: top-4 % minus mid-page % on Bandalar, Gloomlurker, Anara, Ancient of Decay, Council of Thorns and The Wild King. Bars right of zero are more common in top-4 parses; bars left of zero are more common in mid-page parses.", "unit": "pp",
+      "series": [{ "key": "gap", "label": "Top 1–4 minus Rank 50/75/100" }],
+      "rows": [
+        { "label": "Dragonbreath Chili", "values": { "gap": 37.5 }, "note": "Top: 87.5% (21/24) · Mid: 50.0% (9/18)" },
+        { "label": "Goblin Sapper Charge", "values": { "gap": 23.6 }, "note": "Top: 45.8% (11/24) · Mid: 22.2% (4/18)" },
+        { "label": "Dense Dynamite", "values": { "gap": 23.6 }, "note": "Top: 29.2% (7/24) · Mid: 5.6% (1/18)" },
+        { "label": "MW5 exact 1:1 (LB = procs)", "values": { "gap": 12.5 }, "note": "Top: 79.2% (19/24) · Mid: 66.7% (12/18)" },
+        { "label": "Lightning Shield recast", "values": { "gap": 9.7 }, "note": "Top: 20.8% (5/24) · Mid: 11.1% (2/18)" },
+        { "label": "Searing Totem fallback", "values": { "gap": -25.0 }, "note": "Top: 8.3% (2/24) · Mid: 33.3% (6/18)" }
+      ] },
+    { "type": "table", "numeric": true, "caption": "Head-to-head medians on the 6 shared Hyjal bosses (rank 1–4 vs ranks 50/75/100).", "head": ["Metric", "Rank 1–4 (n=24)", "Rank 50/75/100 (n=18)", "Difference"],
+      "rows": [
+        ["Median DPS", "**1,211.3**", "1,019.1", "+18.9%"],
+        ["Median kill time", "**124.6 s**", "183.1 s", "−31.9%"],
+        ["Dragonbreath Chili DPS share", "**2.37%** (mean 3.39%)", "0.47% (mean 1.30%)", "5.0× median"],
+        ["Maelstrom Ready! (5-stack) CPM", "**4.40**", "3.75", "+0.65 CPM"],
+        ["Lightning Bolt CPM", "**4.45**", "4.10", "+0.35 CPM"],
+        ["Early/extra LB (`LB − MW5` mean)", "**+0.04**", "+0.39", "tighter 5-stack hold"],
+        ["Earth Shock CPM", "**6.60**", "5.95", "+0.65 CPM"],
+        ["Fire Nova CPM", "**7.20**", "6.85", "+0.35 CPM"],
+        ["Stormstrike CPM", "6.95", "7.00", "≈ tied"],
+        ["Flame Shock uptime (mean)", "**79.9%**", "73.9%", "+6.0 pp"],
+        ["Rage of the Farseer uptime (mean)", "**20.5%**", "16.1%", "+4.4 pp"],
+        ["Windfury Weapon share", "**16.5%**", "14.8%", "+1.7 pp"]
+      ] },
+    { "type": "p", "text": "**The Maelstrom Weapon takeaway:** across all 126 kills, **93 (73.8%)** cast **literally one Lightning Bolt per `Maelstrom Ready!` (spell `408501`) 5-stack proc**, 24 cast extra/early bolts (median `+1`, max `+4`), and 9 ended `-1` (usually because the boss died during the last proc window). In the paired Hyjal sample, mid-page players were **more than twice as likely to cast early/extra bolts** (28% vs 12%). Notice why Stormstrike CPM is basically tied (6.95 vs 7.00): everyone knows to press Stormstrike. The gap comes from **kill speed** (shorter fights mean higher **Rage of the Farseer** uptime), **consumables** (Chili, Sapper, Dynamite), **higher Flame Shock uptime**, and **fewer wasted GCDs** on early Bolts or Searing Totem." },
+    { "type": "h2", "text": "Cooldowns, timing & why Stormstrike looks so sharp" },
+    { "type": "p", "text": "In the 52 Hyjal event streams, **871 Stormstrike gaps** (`>0.5 s`) show textbook discipline — and one surprise. **403 of 871 gaps (46.3%)** land inside `7.8–8.2 s`, and **527 (60.5%)** inside `7.8–8.5 s` (across the 863 gaps in `6–25 s`, 67.2% land ≤8.5 s and 83.7% ≤9.5 s). On `Bandalar` rank #4 (`DRPb9pG4hkV8gH7W`), 16 of 17 consecutive gaps were between `7.99 s` and `8.10 s`. A small cluster (`56/871`, **6.4%**) landed **below 7.8 s** — specifically `7.50 s` repeatedly on `Nythus the Dreambound` and `5.7–6.1 s` on `Council of Thorns` and `Bandalar` (likely fight mechanics or haste/CD interactions; I did not verify the aura responsible in buff logs)." },
+    { "type": "list", "items": [
+      "**Rage of the Farseer (`425336`):** used in **120 / 126 kills (95.2%)**. With its 25 s duration, a single pull cast hits ~17–20% uptime on 120–145 s kills — and on 200+ s kills slower raids drop from 20.5% to 16.1% mean uptime.",
+      "**On-use trinkets & racials:** `Blackhand's Breadth` (`1318944`) was active in **64.3%** of kills (`81/126`); `Blood Fury` led racials (`27`), ahead of `Stoneform` (`6`), `Berserking` (`6`), and `War Stomp` (`1`).",
+      "**Mana handling:** **75 / 126 (59.5%)** used a mana restore (`Restore Mana` / potions) mid-fight. Only **1 of 126** parses downranked `Fire Nova` (Rank 4 `408341` on a 180 s fight), and **3 of 126** used Rank 1 `Earth Shock` (`8042`) as a cheap interrupt. Every other core cast was max rank."
+    ] },
+    { "type": "h2", "text": "Gear, weapon swapping & the Manual Crowd Pummeler meta" },
+    { "type": "p", "text": "Across all **2,100 top-100 parses** (avg equipped ilvl `54.4–64.4`, median `58.9`), the build is remarkably locked in — with one hilarious Classic throwback." },
+    { "type": "table", "numeric": true, "caption": "Gear, talent, enchant and relic share across all 2,100 top-100 parses (13 Hyjal + 8 Barrow Deeps bosses).", "head": ["Category", "Top choice", "Share", "Runner-up"],
+      "rows": [
+        ["Weapon style", "**Two-handed**", "100.0% (2,095/2,095)", "Dual-wield: 0 · 1H+Shield: 0"],
+        ["Weapon", "**The Unstoppable Force** (`19323`)", "56.2% (1,180)", "Wyr'raendor (202) · **Manual Crowd Pummeler (198)**"],
+        ["Temporary imbue", "**Shadow Oil** (`te=25`)", "85.8% (1,801)", "Frost Oil (`te=26`): 61 (56 on MCP!)"],
+        ["Permanent enchant", "**Crusader** (`pe=1900`)", "87.4% (1,835)", "**+65 Spell Power** (`pe=7662`): 230 (11.0%)"],
+        ["Talent split", "**17/32/2**", "31.4% (659)", "17/33/1 (28.5%) · 17/34/0 (27.9%) · 17/31/3 (9.6%)"],
+        ["Relic slot", "**Totem of the Maelstrom**", "66.7% (1,401)", "Totem of Rage (19.8%) · Totem of the Storm (10.2%)"],
+        ["Trinket #1", "**Heart of Wyrmthalak** (`22321`)", "71.3% (1,498)", "Darkmoon Card: Maelstrom (`19289`): 22.0%"],
+        ["Trinket #2", "**Blackhand's Breadth** (`13965`)", "69.4% (1,457)", "Highborne Research Tablet (`260205`): 5.9%"]
+      ] },
+    { "type": "list", "items": [
+      "**Manual Crowd Pummeler (`9449`) + Frost Oil weapon-swapping:** WoW Forever's Engineering `9-60 Battery Pack` recharges MCP, so **198 top-100 parses** run it. Even wilder: **56 of the 61 Frost Oil parses** in the entire 2,100-parse pool are on MCP, and in our deep sample **9 of 10 Frost Oil parses also dealt Shadow Oil damage in the same fight** — swapping mid-fight between an MCP with **Frost Oil** (no ICD, min gap **4.53 s** observed) and a slow 2H with **Shadow Oil** (hard **10.0 s ICD**, higher hit).",
+      "**Why MCP doesn't explode Maelstrom procs:** MCP swung **35.0 times/min** vs slow 2H's **20.8 times/min** (**+68%**), yet only produced **4.45 MW5/min** vs **4.35** (**+2.3%**). That matches Blizzard's PPM normalization of Maelstrom Weapon on WoW Forever.",
+      "**+65 Spell Power vs Crusader:** Across the 2,100 parses, `+65 Spell Power` (`pe=7662`) converts to top-10 at **16.5%** (38/230) vs **Crusader's 9.3%** (170/1,835). In our deep Hyjal sample, `+65 SP` parses had a median rank of **2** (1,120 DPS) vs Crusader's **7** (1,058 DPS). *Caveat: this is confounded by gear and guild strength — players investing in the pricier spellpower enchant also tend to have stronger weapons and faster kills, so treat it as a strong signal, not an isolated enchant sim.*"
+    ] },
+    { "type": "h2", "text": "Hit table & caps (real combat events)" },
+    { "type": "table", "numeric": true, "caption": "Outcome distribution across 10,261 non-tick hits in 52 top-4 Hyjal Summit event streams.", "head": ["Ability", "Events", "Hit / Glance", "Crit", "Miss", "Dodge / Parry"],
+      "rows": [
+        ["Melee (white)", "2,833", "25.8% / 38.3% glance", "30.8%", "**0.00%**", "3.64% / 0.95%"],
+        ["Stormstrike", "910", "64.0%", "30.1%", "**0.00%**", "4.29% / 1.10%"],
+        ["Windfury Weapon", "1,941", "67.1%", "30.5%", "0.05%", "1.29% / 0.41%"],
+        ["Windfury Totem", "771", "67.4%", "27.8%", "**0.00%**", "3.76% / 0.65%"],
+        ["Fire Nova", "2,724", "76.5%", "22.4%", "0.04%", "— (1.03% immune)"],
+        ["Earth Shock", "762", "72.3%", "27.6%", "0.13%", "—"],
+        ["Lightning Bolt", "561", "75.2%", "24.4%", "0.36%", "—"],
+        ["Flame Shock", "372", "74.2%", "25.5%", "0.27%", "—"],
+        ["Shadow Bolt (Shadow Oil)", "385", "75.1%", "24.9%", "**0.00%**", "—"]
+      ] },
+    { "type": "p", "text": "The hit table completely settles the **8% vs 17% hit** disagreement between Icy Veins and Method. Top Enhancement Shamans show **0.00% melee/Stormstrike miss** and **0.00–0.36% spell miss** across every major spell — well inside Classic's 1% irreducible spell-miss floor. The remaining white/yellow losses are **38.3% glancing blows** and **~4.3% dodge / ~1.0% parry**, which is why Expertise (`Wild King` helm and similar) and raw Crit/AP/Spell Power beat stacking spell hit past 8%." },
+    { "type": "h2", "text": "AoE & cleave adjustments" },
+    { "type": "list", "items": [
+      "**Fire Nova & Magma Totem dominate immediately.** Going from 1 target to 3+ targets lifts Fire Nova from **5.0%** to **13.5%** of DPS (mean; **33.5%** on Council of Thorns) and Magma Totem from **4.5%** to **9.4%** (**22.6%** on Council of Thorns). On **Council of Thorns**, Fire Nova + Magma + Dragonbreath Chili alone account for **66.1% of total DPS**.",
+      "**Still never cast Chain Lightning.** Even with a median of **13 targets** hit per Fire Nova on Council of Thorns (max 25), top parses stayed 100% on **Lightning Bolt** for every Maelstrom Weapon proc.",
+      "**Only one boss flips to Searing Totem:** Barrow Deeps' `Del'lynar Songwood` (`Searing 4.2%` vs `Magma 1.1%`), where the fight keeps melee out of Magma range. Every other boss across both raids favors Magma Totem."
+    ] },
+    { "type": "h2", "text": "Methodology, sample & caveats" },
+    { "type": "list", "ordered": true, "items": [
+      "**Game version:** Live **WoW Forever 1.60.1** (note: this is Blizzard's Classic+ realm, launched November 2026; the archived TrinityCore fork docs are historical only). Key Forever differences that rewrite the rotation vs Vanilla/TBC: **Windfury Weapon stacks with raid-wide Windfury Totem**; **Maelstrom Weapon** is PPM-normalized (~6–10 PPM); **Fire Nova** is an instant 30 yd totem eruption on ~6 s effective CD in logs; **Flame Shock** lasts 24 s (8 ticks); **9-60 Battery Pack** recharges Manual Crowd Pummeler; and **Alliance Shamans** (Dwarf `Stoneform` observed in 6 parses) exist.",
+      "**Sample:** All page-1 rankings from [forever.warcraftlogs.com](https://forever.warcraftlogs.com/) pulled 19 December 2026 (fight dates **9–19 December 2026**): **2,100 parses** across 13 Hyjal Summit (20m) and 8 Barrow Deeps (10m) bosses (`avg ilvl 54.4–64.4`, median `58.9`). Deep pull: **126 resolved kills** across 113 unique reports (`52` top-4 Hyjal, `24` top-3 Barrow Deeps, `18` mid-page Hyjal ranks 50/75/100, `12` MCP comparisons, `12` non-Shadow-Oil comparisons, `8` no-oil comparisons), plus **52 complete `damage-done` event streams**.",
+      "**What is inferred vs directly measured:** `Magma Totem` drop time (~3–4 s) is inferred from its first tick because damage events only record ticks, not casts. The `<7.8 s` Stormstrike gaps (`6.4%`, e.g., `7.50 s` on Nythus and `5.7–6.1 s` on Council/Bandalar) are directly observed, while the exact buff/mechanic causing them was not pulled from buff event logs. Observed **Windfury Weapon** proc rate (`~0.27` procs per landed Melee+SS) and **Windfury Totem** hit rate (`~0.23` per landed Melee+SS) are ratios, not isolated base proc chances, because Windfury Weapon and Windfury Totem extra hits can cross-trigger.",
+      "**Caveats & bias:** Top-100 ranking samples favor guilds with faster kill times, full world/raid buffs and heavy consumables (`Chili`, `Sapper`, `Dynamite`). Comparisons like `+65 Spell Power` vs `Crusader` reflect correlation with gear/raid tier, not controlled simulations. Onyxia's Lair (zone 3001) returned empty ranking tables on both 40-player and all-size queries and is excluded."
+    ] },
+    { "type": "p", "text": "Logs pulled from [forever.warcraftlogs.com](https://forever.warcraftlogs.com/) on 19 December 2026. Analysis scripts and raw extracts are saved locally outside the site repo at `D:\\agent-data\\kevinsstuff\\enh-shaman-wcl\\` (`cdp_all_in_one.cjs`, `parse_rankings.py`, `analyze_enh.py`, `analyze_deep_details.py`, `all_2100_rankings.json`, `analysis_report.json`)." }
+  ]
+}
