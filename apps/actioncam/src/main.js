@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Gate, tokenCheck } from "./gate.js";
+import { Montages } from "./montages.js";
 import { createCamServer } from "./server.js";
 
 const { env } = process;
 const port = Number(env.PORT ?? 8080);
 const host = env.HOST ?? "0.0.0.0";
 
+const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR, mostBytes: Number(env.MONTAGES_MAX_GB ?? 12) * 1e9 }).open() : null;
+
 const server = createCamServer({
+  montages,
   gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),
   isPc: tokenCheck(env.ACTIONCAM_PC_TOKEN_SHA256),
   publicDir: fileURLToPath(new URL("../public", import.meta.url)),

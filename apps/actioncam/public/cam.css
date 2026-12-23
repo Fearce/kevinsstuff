@@ -88,6 +88,38 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast strong { font-weight: 700; }
 .cast span { margin-left: 8px; color: var(--ash); }
 
+/* Montages */
+.montages { padding: 18px 0 48px; border-top: 1px solid var(--line); }
+.montages h2 { font-size: 34px; }
+.montages ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 26px 22px; margin-top: 18px; padding: 0; list-style: none; }
+.montages li a { display: block; text-decoration: none; }
+.cover { position: relative; display: block; margin-bottom: 8px; }
+.cover img { display: block; width: 100%; height: auto; border-radius: 3px; background: var(--panel); }
+.cover::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; border-radius: 3px; transition: border-color .15s; }
+.montages a:hover .cover::after { border-color: var(--gold); }
+.length { position: absolute; right: 8px; bottom: 8px; padding: 0 7px 1px; font-weight: 700; background: rgb(10 12 17 / .84); border-radius: 2px; }
+.montages strong { display: block; font-size: 24px; line-height: 1.15; }
+.facts, .next { color: var(--ash); }
+.next { max-width: 62ch; margin-top: 14px; }
+.montages ul + .next { margin-top: 28px; }
+.next progress { display: block; width: min(420px, 100%); height: 6px; margin-top: 10px; border: 0; border-radius: 3px; overflow: hidden; appearance: none; background: var(--line); }
+.next progress::-webkit-progress-bar { background: var(--line); }
+.next progress::-webkit-progress-value { background: var(--gold); }
+.next progress::-moz-progress-bar { background: var(--gold); }
+
+/* One montage */
+.reel header > a { margin-left: auto; text-decoration: none; }
+.fights { margin: 14px 0 0; padding: 0; list-style: none; }
+.fights li { border-bottom: 1px solid var(--line); }
+.fights button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; width: 100%; padding: 9px 12px; text-align: left; background: none; border: 0; }
+.fights button:hover { background: var(--panel); }
+.fights time { min-width: 3.2em; color: var(--ash); font-variant-numeric: tabular-nums; }
+.fights span { color: var(--ash); }
+.fights .beaten { color: var(--bone); }
+.fights .now { box-shadow: inset 3px 0 0 var(--gold); }
+.fights .now time { color: var(--gold); }
+.save { padding: 20px 0 48px; color: var(--ash); }
+
 @keyframes beat { 50% { opacity: .35; } }
 @keyframes wake { 0%, 70%, 100% { opacity: .35; border-color: #33485a; } 30% { opacity: 1; border-color: var(--frost); } }
 @media (prefers-reduced-motion: reduce) { .live i, .hall b { animation: none !important; } }
@@ -97,8 +129,11 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .stage h1 { font-size: 26px; }
   .screen { border-radius: 0; }
   .cast { padding: 14px; }
+  .montages { padding: 18px 14px 40px; }
+  .save { padding: 20px 14px 40px; }
+  .reel .viewers { display: none; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .stage header, .cast { display: none; }
+  .stage header, .cast, .montages, .fights, .save { display: none; }
   .stage main { width: min(100%, calc(100dvh * 16 / 9)); min-width: 0; }
 }

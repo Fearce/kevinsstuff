@@ -1,15 +1,18 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { createReadStream, readdirSync, readFileSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { isIP } from "node:net";
 import { extname, join, relative, sep } from "node:path";
 import { Audience } from "./audience.js";
 import { COOKIE } from "./gate.js";
+import { range } from "./montages.js";
 import { Stream } from "./stream.js";
 
 const MAX_FORM = 2_000;
 const MAX_STATUS = 20_000;
 const MAX_PIECE = 6_000_000;
+const MAX_ABOUT = 200_000;
 /** The PC's waiting request is answered after this long even when nothing changed. */
 const HOLD_MS = 25_000;
 const PC_GONE_MS = 12_000;
@@ -91,7 +94,7 @@ function cleanShow(show) {
 
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
-  stream = new Stream({ now }), audience = new Audience({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
+  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, holdMs = HOLD_MS, tickMs = 250, log = () => {},
 }) {
   const files = loadFiles(publicDir);
   const loginPage = files.get("login.html").body.toString();
@@ -146,9 +149,37 @@ export function createCamServer({
     if (!res.destroyed) json(res, 200, { wanted: audience.wanted, viewers: audience.count });
   }
 
+  /** The PC brings a finished montage: its cover, the video in pieces, and last what it is. */
+  async function takeMontage(req, res, path, query) {
+    if (!montages) throw new HttpError(404, "no room for montages");
+    if (path === "montages" && req.method === "GET") return json(res, 200, montages.list);
+    const [, id, what] = /^montages\/([1-9]\d{0,5})(?:\/(cover|video))?$/.exec(path) ?? [];
+    if (!id) throw new HttpError(404, "not found");
+    const number = Number(id);
+    if (what === "video" && req.method === "GET") return json(res, 200, { size: await montages.videoSize(number) });
+    if (req.method !== "POST") throw new HttpError(404, "not found");
+    if (what === "cover") {
+      if (!(await montages.cover(number, await readBody(req, MAX_PIECE)))) throw new HttpError(400, "no picture");
+      return json(res, 200, {});
+    }
+    if (what === "video") return json(res, 200, { size: await montages.add(number, Number(query.get("at")), await readBody(req, MAX_PIECE)) });
+    const about = await readJson(req, MAX_ABOUT);
+    if (about?.number !== number) throw new HttpError(400, "wrong number");
+    return (await montages.publish(about)) ? json(res, 200, {}) : json(res, 422, { error: "the video is not what it should be" });
+  }
+
+  async function readJson(req, limit) {
+    try {
+      return JSON.parse((await readBody(req, limit)).toString());
+    } catch (error) {
+      throw error instanceof HttpError ? error : new HttpError(400, "bad description");
+    }
+  }
+
   async function ingest(req, res, path, query) {
     if (!isPc(req.headers.authorization)) throw new HttpError(401, "no");
     if (req.method === "GET" && path === "wanted") return wanted(res, query.get("known") === "1");
+    if (path.startsWith("montages")) return takeMontage(req, res, path, query);
     if (req.method !== "POST") throw new HttpError(404, "not found");
     pc.seen = now();
     if (path === "init") {
@@ -163,9 +194,12 @@ export function createCamServer({
       const data = await readBody(req, MAX_PIECE);
       return stream.add(query.get("init"), seconds, data) ? json(res, 200, {}) : json(res, 409, { error: "unknown stream" });
     }
+    if (path === "footage") {
+      await montages?.setFootage(await readJson(req, MAX_STATUS));
+      return json(res, 200, {});
+    }
     if (path === "status") {
-      let status;
-      try { status = JSON.parse((await readBody(req, MAX_STATUS)).toString()); } catch { throw new HttpError(400, "bad status"); }
+      const status = await readJson(req, MAX_STATUS);
       pc.show = cleanShow(status?.show);
       pc.shownAt = now();
       return json(res, 200, {});
@@ -184,6 +218,29 @@ export function createCamServer({
     const data = piece ? stream.piece(Number(piece[1])) : init ? stream.init(init[1]) : null;
     if (!data) throw new HttpError(404, "gone");
     send(res, 200, data, { "Content-Type": piece ? "video/iso.segment" : "video/mp4", "Cache-Control": "private, max-age=60" });
+  }
+
+  /** `3` is the page of montage 3, `3.mp4` its video, `3.jpg` its cover. */
+  async function montage(req, res, name) {
+    const [, id, kind] = /^([1-9]\d{0,5})(?:\.(mp4|jpg))?$/.exec(name) ?? [];
+    if (!id || !montages?.has(Number(id))) throw new HttpError(404, "no such montage");
+    if (!kind) return page(res, 200, files.get("montage.html").body);
+    const path = montages.file(Number(id), kind);
+    const { size } = await stat(path);
+    const part = range(req.headers.range, size);
+    const headers = { ...HEADERS, "Content-Type": kind === "mp4" ? "video/mp4" : "image/jpeg", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=86400" };
+    if (part === false) {
+      res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` });
+      return res.end();
+    }
+    const { from, to } = part ?? { from: 0, to: size - 1 };
+    res.writeHead(part ? 206 : 200, { ...headers, "Content-Length": to - from + 1, ...(part ? { "Content-Range": `bytes ${from}-${to}/${size}` } : {}) });
+    if (req.method === "HEAD") return res.end();
+    // A viewer who jumps on closes the line in the middle of a file.
+    const file = createReadStream(path, { start: from, end: to });
+    res.on("close", () => file.destroy());
+    file.on("error", () => res.destroy());
+    file.pipe(res);
   }
 
   function state(res, query) {
@@ -212,6 +269,8 @@ export function createCamServer({
     if (!known) throw new HttpError(401, "password needed");
     if (path === "state") return state(res, url.searchParams);
     if (path.startsWith("live/")) return live(res, path.slice(5));
+    if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], footage: montages?.footage ?? null });
+    if (path.startsWith("montages/")) return montage(req, res, path.slice(9));
     throw new HttpError(404, "not found");
   }
 

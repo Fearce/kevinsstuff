@@ -37,7 +37,8 @@ PAGE = 'https://kevinsstuff.com/actioncam'
 
 # Recreates the container only once a release image exists; the first one arrives from CI.
 APPLY_INFRA = f'''set -eu
-mkdir -p {HOME}/deploy
+# The container writes montages as uid 1000, which is this user.
+mkdir -p {HOME}/deploy {HOME}/montages
 cd {HOME}
 staged=$(mktemp -d {HOME}/.staged-XXXXXX)
 trap 'rm -rf "$staged"' EXIT

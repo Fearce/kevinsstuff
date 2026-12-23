@@ -21,6 +21,14 @@ viewer -- https -- Caddy -- this server -- https -- bridge.mjs on the PC -- pipe
 
 There is one quality: a viewer needs about 10 Mbit/s and gets about 3.6 GB an hour.
 
+## PvP montages
+
+The bots' won fights against other players are filmed on the PC and cut into a montage once they fill ten minutes
+(`web/montages.mjs` and `src/montage.rs` of the action-cam). The PC then brings it here: `ingest/montages/<number>/cover`, the
+video in pieces of 4 MB (`…/video?at=<offset>`, it goes on where the last try stopped), and last its description with size and
+SHA-256. Only a video that matches is shown. It lies in `~/actioncam/montages` on the host, at most 12 GB; then the oldest
+goes, and the PC still has it. Watching one does not wake the PC.
+
 ## Who gets in
 
 - One password for everybody. The host knows only its scrypt hash. After eight wrong tries a visitor waits 15 minutes.

@@ -10,6 +10,12 @@ services:
     container_name: actioncam
     restart: unless-stopped
     env_file: .env
+    environment:
+      MONTAGES_DIR: /data
+      # The disk is shared with every other site on this box. The oldest montages go first.
+      MONTAGES_MAX_GB: "12"
+    volumes:
+      - ./montages:/data
     networks:
       - edge
     read_only: true
