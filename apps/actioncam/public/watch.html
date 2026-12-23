@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0c11">
+  <title>Bot action-cam</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/cam.css">
+  <script src="assets/hls.light.min.js" defer></script>
+  <script src="assets/cam.js" defer></script>
+</head>
+<body class="stage" data-phase="starting">
+  <header>
+    <h1>Bot action-cam</h1>
+    <p class="live" id="live" hidden><i aria-hidden="true"></i>Live</p>
+    <p class="viewers" id="viewers" hidden></p>
+    <form method="post" action="logout"><button class="quiet" type="submit">Sign out</button></form>
+  </header>
+  <main>
+    <div class="screen" id="screen">
+      <video id="video" muted autoplay playsinline disableremoteplayback></video>
+      <div class="curtain" id="curtain" role="status">
+        <div class="hall" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+        <h2 id="title">Waking the cameras</h2>
+        <p id="text">The show sleeps while nobody watches. It takes a few seconds.</p>
+        <button id="play" type="button" hidden>Play</button>
+      </div>
+      <div class="controls" id="controls">
+        <button id="window" type="button" aria-label="Small window on top" title="Small window on top" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M12 12h7v5h-7z" class="solid"/></svg>
+        </button>
+        <button id="full" type="button" aria-label="Full screen" title="Full screen (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+    </div>
+    <ol class="cast" id="cast" aria-label="Characters playing now"></ol>
+  </main>
+</body>
+</html>

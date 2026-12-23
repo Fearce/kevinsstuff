@@ -67,6 +67,8 @@ Docs and README edits don't trigger a deploy.
 
 [`apps/guildpolls`](apps/guildpolls/README.md) runs [guildpolls.kevinsstuff.com](https://guildpolls.kevinsstuff.com), the guild's poll site (Node 22 + SQLite in its own container), with its own workflow and deploy key.
 
+[`apps/actioncam`](apps/actioncam/README.md) runs [kevinsstuff.com/actioncam/](https://kevinsstuff.com/actioncam/), the live bot action-cam behind a password, with its own workflow and deploy key. It is awake only while somebody watches.
+
 ## Work board
 
 Open and in-flight work is tracked in [BACKLOG.md](BACKLOG.md).

@@ -1,0 +1,12 @@
+{
+  "name": "actioncam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The password-protected live action-cam at kevinsstuff.com/actioncam/, awake only while somebody watches.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/*.test.js"
+  }
+}

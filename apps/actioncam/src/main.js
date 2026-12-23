@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Gate, tokenCheck } from "./gate.js";
+import { createCamServer } from "./server.js";
+
+const { env } = process;
+const port = Number(env.PORT ?? 8080);
+const host = env.HOST ?? "0.0.0.0";
+
+const server = createCamServer({
+  gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),
+  isPc: tokenCheck(env.ACTIONCAM_PC_TOKEN_SHA256),
+  publicDir: fileURLToPath(new URL("../public", import.meta.url)),
+  secure: env.INSECURE_COOKIE !== "1",
+  release: readRelease(fileURLToPath(new URL("../release.json", import.meta.url))),
+  log: (error) => console.error(error),
+});
+server.listen(port, host, () => console.log(`actioncam listening on ${host}:${port}`));
+
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    server.closeAllConnections();
+  });
+}
+
+// CI stamps release.json into each deployed build; a local checkout has none.
+function readRelease(path) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")).commit ?? null;
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}

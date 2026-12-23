@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths-ignore:
       - 'apps/guildpolls/**'
+      - 'apps/actioncam/**'
       - '.github/workflows/guildpolls.yml'
+      - '.github/workflows/actioncam.yml'
       - 'README.md'
       - 'docs/**'
       - 'BACKLOG.md'

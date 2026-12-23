@@ -1,0 +1,228 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { isIP } from "node:net";
+import { extname, join, relative, sep } from "node:path";
+import { Audience } from "./audience.js";
+import { COOKIE } from "./gate.js";
+import { Stream } from "./stream.js";
+
+const MAX_FORM = 2_000;
+const MAX_STATUS = 20_000;
+const MAX_PIECE = 6_000_000;
+/** The PC's waiting request is answered after this long even when nothing changed. */
+const HOLD_MS = 25_000;
+const PC_GONE_MS = 12_000;
+
+const HEADERS = {
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "X-Robots-Tag": "noindex, nofollow",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+};
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
+};
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/**
+ * The visitor's address, for counting wrong passwords. Only the edge proxy can reach this server, and what the proxy
+ * itself saw is the last entry. IPv6 counts by its /64, because one home has a whole one.
+ */
+export function visitor(req) {
+  const hop = (req.headers["x-forwarded-for"] ?? "").split(",").at(-1).trim() || req.socket.remoteAddress || "";
+  if (isIP(hop) !== 6 || hop.includes(".")) return hop;
+  const [head, tail] = hop.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const fill = tail === undefined ? [] : Array(8 - left.length - right.length).fill("0");
+  return [...left, ...fill, ...right].slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(":");
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const parts = [];
+    let size = 0;
+    req.on("data", (part) => {
+      size += part.length;
+      if (size <= limit) parts.push(part);
+    });
+    req.on("end", () => (size > limit ? reject(new HttpError(413, "too large")) : resolve(Buffer.concat(parts))));
+    req.on("error", reject);
+  });
+}
+
+function loadFiles(folder) {
+  const files = new Map();
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    const body = readFileSync(path);
+    files.set(relative(folder, path).split(sep).join("/"), {
+      body, type: TYPES[extname(entry.name)] ?? "application/octet-stream", tag: `"${createHash("sha256").update(body).digest("base64url").slice(0, 16)}"`,
+    });
+  }
+  return files;
+}
+
+const cookieOf = (req) => (req.headers.cookie ?? "").split(/;\s*/).find((pair) => pair.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+
+/** What the PC says about the show, cut down to what the page draws. */
+function cleanShow(show) {
+  if (!show || !Array.isArray(show.lanes)) return null;
+  const number = (value) => (Number.isFinite(value) ? value : null);
+  return {
+    lanes: show.lanes.slice(0, 12).map((lane) => ({
+      name: String(lane.name ?? "").slice(0, 40), level: number(lane.level), xpHour: number(lane.xpHour), copperHour: number(lane.copperHour),
+    })),
+  };
+}
+
+export function createCamServer({
+  gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
+  stream = new Stream({ now }), audience = new Audience({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
+}) {
+  const files = loadFiles(publicDir);
+  const loginPage = files.get("login.html").body.toString();
+  const pc = { asking: 0, seen: -Infinity, show: null, shownAt: -Infinity };
+  const cookieHeader = (value, maxAge) => `${COOKIE}=${value}; Path=${base}/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+
+  const phase = () => {
+    if (stream.playable) return "live";
+    return pc.asking === 0 && now() - pc.seen > PC_GONE_MS ? "offline" : "starting";
+  };
+
+  const send = (res, status, body, headers = {}) => {
+    res.writeHead(status, { ...HEADERS, "Cache-Control": "no-store", ...headers, "Content-Length": Buffer.byteLength(body) });
+    res.end(res.req.method === "HEAD" ? undefined : body);
+  };
+  const json = (res, status, value) => send(res, status, JSON.stringify(value), { "Content-Type": "application/json; charset=utf-8" });
+  const page = (res, status, text) => send(res, status, text, { "Content-Type": TYPES[".html"] });
+  const askPassword = (res, status, message) => page(res, status, loginPage.replace("<!--message-->", message ? `<p class="refused" role="alert">${message}</p>` : ""));
+
+  function file(req, res, name) {
+    const found = files.get(name);
+    if (!found || extname(name) === ".html") throw new HttpError(404, "not found");
+    const headers = { "Content-Type": found.type, ETag: found.tag, "Cache-Control": name.startsWith("fonts/") ? "public, max-age=604800" : "no-cache" };
+    if (req.headers["if-none-match"] === found.tag) {
+      res.writeHead(304, { ...HEADERS, ...headers });
+      res.end();
+      return;
+    }
+    send(res, 200, found.body, headers);
+  }
+
+  async function login(req, res) {
+    const form = new URLSearchParams((await readBody(req, MAX_FORM)).toString());
+    const verdict = await gate.check(visitor(req), form.get("password"));
+    if (verdict === "locked") return askPassword(res, 429, "Too many wrong tries. Wait a quarter of an hour.");
+    if (verdict === "wrong") return askPassword(res, 401, "That is not the password.");
+    const { value, maxAge } = gate.newSession();
+    send(res, 303, "", { Location: `${base}/`, "Set-Cookie": cookieHeader(value, maxAge) });
+  }
+
+  /** The PC's question whether to make a picture. The answer waits until it would be a new one. */
+  async function wanted(res, known) {
+    const end = Date.now() + holdMs;
+    pc.asking += 1;
+    try {
+      while (!res.destroyed && audience.wanted === known && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, tickMs));
+    } finally {
+      pc.asking -= 1;
+      pc.seen = now();
+    }
+    if (!audience.wanted) stream.clear();
+    if (!res.destroyed) json(res, 200, { wanted: audience.wanted, viewers: audience.count });
+  }
+
+  async function ingest(req, res, path, query) {
+    if (!isPc(req.headers.authorization)) throw new HttpError(401, "no");
+    if (req.method === "GET" && path === "wanted") return wanted(res, query.get("known") === "1");
+    if (req.method !== "POST") throw new HttpError(404, "not found");
+    pc.seen = now();
+    if (path === "init") {
+      const id = query.get("id") ?? "";
+      if (!/^\d{1,16}$/.test(id)) throw new HttpError(400, "bad id");
+      stream.describe(id, await readBody(req, MAX_PIECE));
+      return json(res, 200, {});
+    }
+    if (path === "segment") {
+      const seconds = Number(query.get("seconds"));
+      if (!(seconds > 0 && seconds < 30)) throw new HttpError(400, "bad length");
+      const data = await readBody(req, MAX_PIECE);
+      return stream.add(query.get("init"), seconds, data) ? json(res, 200, {}) : json(res, 409, { error: "unknown stream" });
+    }
+    if (path === "status") {
+      let status;
+      try { status = JSON.parse((await readBody(req, MAX_STATUS)).toString()); } catch { throw new HttpError(400, "bad status"); }
+      pc.show = cleanShow(status?.show);
+      pc.shownAt = now();
+      return json(res, 200, {});
+    }
+    throw new HttpError(404, "not found");
+  }
+
+  function live(res, name) {
+    if (name === "index.m3u8") {
+      audience.playing();
+      if (!stream.playable) throw new HttpError(404, "not on air");
+      return send(res, 200, stream.playlist(), { "Content-Type": "application/vnd.apple.mpegurl" });
+    }
+    const piece = /^(\d{1,12})\.m4s$/.exec(name);
+    const init = /^init-(\d{1,16})\.mp4$/.exec(name);
+    const data = piece ? stream.piece(Number(piece[1])) : init ? stream.init(init[1]) : null;
+    if (!data) throw new HttpError(404, "gone");
+    send(res, 200, data, { "Content-Type": piece ? "video/iso.segment" : "video/mp4", "Cache-Control": "private, max-age=60" });
+  }
+
+  function state(res, query) {
+    const tab = query.get("tab") ?? "";
+    if (!/^[\w-]{8,40}$/.test(tab)) throw new HttpError(400, "bad tab");
+    if (query.get("leave") === "1") audience.left(tab);
+    else audience.watching(tab);
+    json(res, 200, { phase: phase(), viewers: audience.count, show: now() - pc.shownAt < 12_000 ? pc.show : null });
+  }
+
+  async function route(req, res) {
+    const url = new URL(req.url, "http://page");
+    if (url.pathname === base) return send(res, 308, "", { Location: `${base}/` });
+    if (!url.pathname.startsWith(`${base}/`)) throw new HttpError(404, "not found");
+    const path = url.pathname.slice(base.length + 1);
+    if (path === "health") return json(res, 200, { ok: true, release });
+    if (path.startsWith("ingest/")) return ingest(req, res, path.slice(7), url.searchParams);
+    const posts = req.method === "POST";
+    if (path === "login") return posts ? login(req, res) : send(res, 303, "", { Location: `${base}/` });
+    if (path === "logout" && posts) return send(res, 303, "", { Location: `${base}/`, "Set-Cookie": cookieHeader("", 0) });
+    // A closing page says goodbye with a beacon, and that is always a POST.
+    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && path === "state")) throw new HttpError(405, "not allowed");
+    if (path.startsWith("assets/")) return file(req, res, path.slice(7));
+    const known = gate.knows(cookieOf(req));
+    if (path === "") return known ? page(res, 200, files.get("watch.html").body) : askPassword(res, 200, "");
+    if (!known) throw new HttpError(401, "password needed");
+    if (path === "state") return state(res, url.searchParams);
+    if (path.startsWith("live/")) return live(res, path.slice(5));
+    throw new HttpError(404, "not found");
+  }
+
+  const server = createServer((req, res) => {
+    route(req, res).catch((error) => {
+      if (!(error instanceof HttpError) && error.code !== "ECONNRESET") log(error);
+      if (res.headersSent || res.destroyed) return res.destroy();
+      json(res, error.status ?? 500, { error: error instanceof HttpError ? error.message : "something broke" });
+    });
+  });
+  // Longer than the edge proxy keeps an idle connection, so it never writes into one that is just closing.
+  server.keepAliveTimeout = 150_000;
+  return server;
+}

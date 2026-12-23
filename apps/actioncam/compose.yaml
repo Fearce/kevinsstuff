@@ -1,0 +1,34 @@
+# Runs on the Hetzner edge box as its own compose project in ~/actioncam. It publishes no host port: the edge Caddy
+# (container sprogbroen-caddy) reaches it by name on the shared network and hands it kevinsstuff.com/actioncam/.
+# deploy/receive.py builds each release as actioncam:<commit> and points actioncam:live at it; .env (written by
+# deploy/install.py, never committed) holds the password's hash, the PC token's hash and the cookie secret.
+name: actioncam
+
+services:
+  actioncam:
+    image: actioncam:live
+    container_name: actioncam
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - edge
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The newest sixteen seconds of video live in memory, about 25 MB.
+    mem_limit: 192m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+networks:
+  edge:
+    external: true
+    name: sprogbroen-prod_default
