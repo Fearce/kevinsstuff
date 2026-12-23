@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { isIP } from "node:net";
 import { extname, join, relative, sep } from "node:path";
 import { Audience } from "./audience.js";
+import { Chat } from "./chat.js";
 import { Comments } from "./comments.js";
 import { COOKIE } from "./gate.js";
 import { range } from "./montages.js";
@@ -103,7 +104,7 @@ function cleanShow(show) {
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
   stream = new Stream({ now }), audience = new Audience({ now }), montages = null,
-  votes = new Votes({ now }), comments = new Comments({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
+  votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
 }) {
   const files = loadFiles(publicDir);
   const loginPage = files.get("login.html").body.toString();
@@ -283,6 +284,20 @@ export function createCamServer({
     return json(res, 200, {});
   }
 
+  /** A reader waits here for the next message, so it stands in every open window as soon as it is sent. */
+  async function talk(req, res, viewer, query) {
+    if (req.method === "POST") {
+      const verdict = chat.say(viewer, (await readJson(req, MAX_NOTE)) ?? {});
+      if (verdict === "too fast") throw new HttpError(429, "Slow down a little.");
+      if (verdict === "empty") throw new HttpError(400, "Write something first.");
+      return json(res, 200, {});
+    }
+    const after = Number(query.get("after"));
+    if (!Number.isSafeInteger(after) || after < 0) throw new HttpError(400, "bad number");
+    if (after === chat.last && query.get("wait") === "1") await chat.next(holdMs, (leave) => res.on("close", leave));
+    if (!res.destroyed) json(res, 200, { last: chat.last, messages: chat.since(after, viewer) });
+  }
+
   async function vote(req, res, viewer) {
     const { lane } = (await readJson(req, MAX_NOTE)) ?? {};
     if (lane !== null && !showNow()?.lanes.some((one) => one.id === lane)) throw new HttpError(409, "That character is not playing right now.");
@@ -295,7 +310,7 @@ export function createCamServer({
     if (!/^[\w-]{8,40}$/.test(tab)) throw new HttpError(400, "bad tab");
     if (query.get("leave") === "1") audience.left(tab);
     else audience.watching(tab);
-    json(res, 200, { phase: phase(), viewers: audience.count, show: showNow(), ...ballot(viewer), comments: comments.revision });
+    json(res, 200, { phase: phase(), viewers: audience.count, show: showNow(), ...ballot(viewer), comments: comments.revision, chat: chat.last });
   }
 
   async function route(req, res) {
@@ -309,13 +324,14 @@ export function createCamServer({
     if (path === "login") return posts ? login(req, res) : send(res, 303, "", { Location: `${base}/` });
     if (path === "logout" && posts) return send(res, 303, "", { Location: `${base}/`, "Set-Cookie": cookieHeader("", 0) });
     // A closing page says goodbye with a beacon, and that is always a POST.
-    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && ["state", "vote", "comments"].includes(path))) throw new HttpError(405, "not allowed");
+    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && ["state", "vote", "comments", "chat"].includes(path))) throw new HttpError(405, "not allowed");
     if (path.startsWith("assets/")) return file(req, res, path.slice(7));
     const viewer = gate.viewer(cookieOf(req));
     if (path === "") return viewer ? page(res, 200, files.get("watch.html").body) : askPassword(res, 200, "");
     if (!viewer) throw new HttpError(401, "password needed");
     if (path === "state") return state(res, url.searchParams, viewer);
     if (path === "comments") return comment(req, res, viewer);
+    if (path === "chat") return talk(req, res, viewer, url.searchParams);
     if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
     if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], footage: montages?.footage ?? null });

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0a0c11">
   <title>Bot action-cam</title>
@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="assets/cam.css">
   <script src="assets/hls.light.min.js" defer></script>
   <script src="assets/votes.js" defer></script>
+  <script src="assets/side.js" defer></script>
+  <script src="assets/chat.js" defer></script>
   <script src="assets/comments.js" defer></script>
   <script src="assets/cam.js" defer></script>
   <script src="assets/montages.js" defer></script>
@@ -20,7 +22,7 @@
     <h1>Bot action-cam</h1>
     <p class="live" id="live" hidden><i aria-hidden="true"></i>Live</p>
     <p class="viewers" id="viewers" hidden></p>
-    <button class="quiet talk" id="talk" type="button" aria-expanded="false" aria-controls="comments">Comments<b class="new" hidden></b></button>
+    <button class="quiet talk" id="talk" type="button" aria-expanded="false" aria-controls="side">Chat<b class="new" hidden></b></button>
     <form method="post" action="logout"><button class="quiet" type="submit">Sign out</button></form>
   </header>
   <main>
@@ -33,7 +35,7 @@
         <button id="play" type="button" hidden>Play</button>
       </div>
       <div class="controls" id="controls">
-        <button id="talk-here" type="button" aria-label="Comments" title="Comments (C)" aria-expanded="false" aria-controls="comments">
+        <button id="talk-here" type="button" aria-label="Chat" title="Chat (C)" aria-expanded="false" aria-controls="side">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3z"/></svg><b class="new" hidden></b>
         </button>
         <button id="window" type="button" aria-label="Small window on top" title="Small window on top" hidden>
@@ -52,20 +54,32 @@
     <p class="ballot" id="ballot" hidden><span id="told" role="status"></span> <span id="left"></span></p>
     <section class="montages" id="montages" hidden></section>
   </main>
-  <aside class="comments" id="comments" aria-label="Comments" hidden>
+  <aside class="side" id="side" aria-label="Chat and comments" hidden>
     <div class="bar">
-      <h2>Comments</h2>
-      <button id="talk-close" type="button" aria-label="Close comments" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <div class="tabs" role="tablist">
+        <button id="tab-chat" type="button" role="tab" aria-controls="chat" aria-selected="true">Chat<b class="new" hidden></b></button>
+        <button id="tab-comments" type="button" role="tab" aria-controls="comments" aria-selected="false" tabindex="-1">Ask the agents<b class="new" hidden></b></button>
+      </div>
+      <button class="close" id="side-close" type="button" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
-    <ol id="thread" tabindex="0" aria-label="All comments"></ol>
-    <form id="write">
-      <label for="who">Your name</label>
-      <input id="who" name="name" maxlength="24" autocomplete="nickname">
-      <label for="words">Comment</label>
-      <textarea id="words" name="text" rows="3" maxlength="500" required></textarea>
-      <p class="refused" id="refused" role="alert" hidden></p>
-      <button type="submit">Send</button>
-    </form>
+    <p class="who"><label for="who">Your name</label><input id="who" maxlength="24" autocomplete="nickname"></p>
+    <section class="talk-chat" id="chat" role="tabpanel" aria-labelledby="tab-chat">
+      <ol id="lines" tabindex="0" role="log" aria-label="Chat"></ol>
+      <button id="newer" type="button" hidden>New messages</button>
+      <form id="say">
+        <p class="refused" id="chat-refused" role="alert" hidden></p>
+        <input id="line" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="Message">
+        <button type="submit">Send</button>
+      </form>
+    </section>
+    <section class="talk-agents" id="comments" role="tabpanel" aria-labelledby="tab-comments" hidden>
+      <ol id="thread" tabindex="0" aria-label="All comments"></ol>
+      <form id="write">
+        <textarea id="words" rows="3" maxlength="500" required aria-label="Comment for the agents"></textarea>
+        <p class="refused" id="refused" role="alert" hidden></p>
+        <button type="submit">Send</button>
+      </form>
+    </section>
   </aside>
 </body>
 </html>

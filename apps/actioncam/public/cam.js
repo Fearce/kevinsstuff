@@ -73,6 +73,7 @@
       at("viewers").textContent = state.viewers === 1 ? "1 watching" : `${state.viewers} watching`;
       window.camVotes.update(state);
       window.camComments.update(state.comments);
+      window.camChat.update(state.chat);
       if (phase === "live") attach();
       else if (attached()) detach();
     } catch {
@@ -81,7 +82,7 @@
     }
     // The curtain opens with the first moving picture, not before.
     if (phase && phase !== "live" && body.dataset.phase !== "blocked") show(phase);
-    timer = setTimeout(ask, body.dataset.phase !== "live" ? 1000 : window.camVotes.running || window.camComments.open ? 2000 : 5000);
+    timer = setTimeout(ask, body.dataset.phase !== "live" ? 1000 : window.camVotes.running || window.camSide.open ? 2000 : 5000);
   }
 
   function pause() {
@@ -143,9 +144,9 @@
   screen.addEventListener("dblclick", fullScreen);
   addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === "Escape") return window.camComments.open ? window.camComments.close() : fill(false);
+    if (event.key === "Escape") return window.camSide.open ? window.camSide.close() : fill(false);
     if (/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
-    const does = { f: fullScreen, w: () => fill(), c: window.camComments.toggle }[event.key.toLowerCase()];
+    const does = { f: fullScreen, w: () => fill(), c: window.camSide.toggle }[event.key.toLowerCase()];
     if (!does) return;
     event.preventDefault();
     does();
@@ -159,5 +160,6 @@
     at("window").hidden = false;
     at("window").addEventListener("click", () => (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => {}));
   }
+  window.camSide.restore();
   ask();
 })();

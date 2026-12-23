@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Chat } from "./chat.js";
 import { Comments } from "./comments.js";
 import { Gate, tokenCheck } from "./gate.js";
 import { Montages } from "./montages.js";
@@ -12,12 +13,15 @@ const host = env.HOST ?? "0.0.0.0";
 
 const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR, mostBytes: Number(env.MONTAGES_MAX_GB ?? 12) * 1e9 }).open() : null;
 
-// A file of a few kilobytes beside the montages.
-const comments = await new Comments({ file: env.MONTAGES_DIR ? join(env.MONTAGES_DIR, "comments.json") : null }).open();
+// Files of a few kilobytes beside the montages.
+const kept = (name) => (env.MONTAGES_DIR ? join(env.MONTAGES_DIR, name) : null);
+const comments = await new Comments({ file: kept("comments.json") }).open();
+const chat = await new Chat({ file: kept("chat.json"), log: (error) => console.error(error) }).open();
 
 const server = createCamServer({
   montages,
   comments,
+  chat,
   gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),
   isPc: tokenCheck(env.ACTIONCAM_PC_TOKEN_SHA256),
   publicDir: fileURLToPath(new URL("../public", import.meta.url)),
@@ -29,7 +33,7 @@ server.listen(port, host, () => console.log(`actioncam listening on ${host}:${po
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, () => {
-    server.close(() => process.exit(0));
+    server.close(() => chat.save().then(() => process.exit(0)));
     server.closeAllConnections();
   });
 }

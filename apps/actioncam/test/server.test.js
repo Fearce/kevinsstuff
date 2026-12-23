@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, beforeEach, test } from "node:test";
 import { Audience } from "../src/audience.js";
+import { Chat } from "../src/chat.js";
 import { Comments } from "../src/comments.js";
 import { Gate, hashPassword, tokenCheck } from "../src/gate.js";
 import { Montages, range } from "../src/montages.js";
@@ -105,12 +106,12 @@ test("the PC is asked for a picture when the first viewer comes, and told to sto
   assert.deepEqual(await (await upload("wanted?known=0", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   const waiting = upload("wanted?known=0", undefined, "GET");
   await new Promise((done) => setTimeout(done, 30));
-  assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { phase: "starting", viewers: 1, show: null, votes: {}, mine: null, comments: 0 });
+  assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { phase: "starting", viewers: 1, show: null, votes: {}, mine: null, comments: 0, chat: 0 });
   assert.deepEqual(await (await waiting).json(), { wanted: true, viewers: 1, votes: [], comments: 0 }, "at once, not after the wait");
   await putOnAir();
   await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: "x", secret: 1 }, { id: "<b>", name: "no lane" }] } }));
   assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(),
-    { phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null }] }, votes: {}, mine: null, comments: 0 });
+    { phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null }] }, votes: {}, mine: null, comments: 0, chat: 0 });
   clock += 31_000;
   assert.deepEqual(await (await upload("wanted?known=1", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   assert.equal((await get("/live/0.m4s", { headers })).status, 404, "nothing is kept");
@@ -317,4 +318,54 @@ test("comments survive a restart, and a damaged file does not stop the page", as
   writeFileSync(file, "{");
   assert.deepEqual((await new Comments({ file, now }).open()).list, []);
   assert.ok(readdirSync(folder).includes("comments.json.broken"));
+});
+
+const talk = async (cookie, query) => (await get(`/chat?${query}`, { headers: { cookie } })).json();
+
+test("viewers talk with each other: a waiting window hears a message at once", async () => {
+  const [sam, alex] = [cookieFrom(await signIn(PASSWORD)), cookieFrom(await signIn(PASSWORD))];
+  assert.equal((await get("/chat?after=0")).status, 401);
+  assert.equal((await post("/chat", { text: "hi" }, "")).status, 401);
+  assert.deepEqual(await talk(alex, "after=0"), { last: 0, messages: [] });
+  const waiting = talk(alex, "after=0&wait=1");
+  await new Promise((done) => setTimeout(done, 30));
+  const began = Date.now();
+  assert.equal((await post("/chat", { name: "Sam", text: " Go \n Misha! \u{1F469}\u200d\u{1F680}\u202e", key: "k1" }, sam)).status, 200);
+  const { last, messages: [message] } = await waiting;
+  assert.ok(Date.now() - began < 150, "not after the wait");
+  assert.deepEqual([last, message.id, message.name, message.text, message.own], [1, 1, "Sam", "Go Misha! \u{1F469}\u200d\u{1F680}", false]);
+  assert.deepEqual(Object.keys(message).sort(), ["at", "colour", "id", "name", "own", "text"], "nothing tells whose session it is");
+  const [own] = (await talk(sam, "after=0")).messages;
+  assert.deepEqual([own.own, own.colour], [true, message.colour]);
+  assert.deepEqual(await talk(alex, "after=1&wait=1"), { last: 1, messages: [] }, "and an empty answer after the wait");
+  assert.equal((await talk(alex, "after=99")).messages.length, 1, "a number from before a lost file gets everything");
+  assert.equal((await (await get(`/state?tab=${TAB}`, { headers: { cookie: alex } })).json()).chat, 1);
+  for (const bad of ["after=-1", "after=x", "after=1.5"]) assert.equal((await get(`/chat?${bad}`, { headers: { cookie: alex } })).status, 400, bad);
+});
+
+test("the chat takes a burst, no flood, and no message twice", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  const codes = [];
+  for (let i = 0; i < 6; i += 1) codes.push((await post("/chat", { text: `${i}`, key: `${i}` }, cookie)).status);
+  assert.deepEqual(codes, [200, 200, 200, 200, 200, 429]);
+  assert.equal((await post("/chat", { text: "4", key: "4" }, cookie)).status, 200, "the answer to the first try got lost");
+  assert.equal((await talk(cookie, "after=0")).last, 5);
+  clock += 8_000;
+  assert.equal((await post("/chat", { text: "4", key: "9" }, cookie)).status, 200, "the same word again is fine");
+  assert.equal((await post("/chat", { text: " " }, cookie)).status, 400);
+  assert.equal((await (await showOf("A")).json()).comments, 0, "the PC hears nothing of it");
+});
+
+test("the chat survives a restart, keeps the newest and forgets after a week", async () => {
+  const file = join(folder, "chat.json");
+  const before = new Chat({ file, now });
+  for (let i = 1; i <= 210; i += 1) { clock += 2_000; before.say("sam", { name: "Sam", text: `${i}` }); }
+  await before.save();
+  const after = await new Chat({ file, now }).open();
+  const messages = after.since(0, "sam");
+  assert.deepEqual([after.last, messages.length, messages[0].text, messages.at(-1).own], [210, 200, "11", true]);
+  after.say("alex", { text: "x".repeat(299) + "\u{1F600}" });
+  assert.deepEqual([after.last, after.since(210, "sam")[0].text.length], [211, 299], "no half signs");
+  clock += 8 * 24 * 60 * 60_000;
+  assert.deepEqual(after.since(0, "sam"), []);
 });

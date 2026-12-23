@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
+import { line, lines } from "./words.js";
 
 const MOST_KEPT = 200;
 const MOST_NAME = 24;
@@ -10,13 +11,6 @@ const MOST_IN_WINDOW = 6;
 const WINDOW_MS = 10 * 60_000;
 /** The same words from the same browser this soon are a second try after a broken line. */
 const TWICE_MS = 2 * 60_000;
-
-const INVISIBLE = /[\p{Cc}\p{Cf}]/gu;
-const line = (value, most) => String(value ?? "").replace(/\s+/g, " ").replace(INVISIBLE, "").trim().slice(0, most).trim();
-const lines = (value, most) => {
-  const clean = String(value ?? "").split(/\r\n|\r|\n/).map((part) => part.replace(/\t/g, " ").replace(INVISIBLE, "").trimEnd());
-  return clean.join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
-};
 
 /** What viewers write to the agents who look after the bots, and what those answer. Everybody behind the password reads it. */
 export class Comments {

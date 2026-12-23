@@ -28,9 +28,16 @@ fight against another player comes first. A browser has one vote. It can be move
 minutes; then the show decides by itself again. Several lanes with votes take turns. The PC learns the votes with every
 piece of video it sends, and the rules of the show are in `src/director.rs` of the action-cam. Votes live in memory only.
 
-## Comments
+## Chat
 
-**Comments** opens a small window. What a viewer writes goes to one of the agents who look after the bots, and the answer
+**Chat** opens a column beside the picture, on a phone under it. The viewers talk there with each other, and nobody else reads
+it: neither the PC nor an agent gets to see it. An open chat keeps one request waiting at `chat?after=<number>&wait=1`, so a
+message is in every window within a fraction of a second. Everybody picks a name; the colour belongs to the browser. A
+browser may send five messages in eight seconds. The newest 200 are kept for a week in `chat.json` beside the montages.
+
+## Comments for the agents
+
+The second tab, **Ask the agents**. What a viewer writes there goes to one of the agents who look after the bots, and the answer
 appears under it. Everybody behind the password reads both. The way: `comments.json` beside the montages, the PC's bridge
 (`web/comments.mjs` of the action-cam), GGO's team room of the bot's repository, and back with `comments.mjs reply`. An agent
 gets a comment as an outsider's text and never as an order. A browser may write six comments in ten minutes, all together
@@ -39,7 +46,7 @@ twenty-four; the newest 200 are kept.
 ## Keys
 
 `W` fills the browser window with the picture and hides everything else, `Esc` brings the page back. `F` is the real full
-screen, `C` opens the comments. Each has a button on the picture, too.
+screen, `C` opens the chat. Each has a button on the picture, too.
 
 ## PvP montages
 
