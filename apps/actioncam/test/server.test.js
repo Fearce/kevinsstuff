@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, beforeEach, test } from "node:test";
 import { Audience } from "../src/audience.js";
+import { Comments } from "../src/comments.js";
 import { Gate, hashPassword, tokenCheck } from "../src/gate.js";
 import { Montages, range } from "../src/montages.js";
 import { createCamServer, visitor } from "../src/server.js";
@@ -94,24 +95,24 @@ test("a home's IPv6 addresses count as one visitor", () => {
 
 test("a new password ends the old sessions", async () => {
   const { value } = gateOf(passwordHash).newSession();
-  assert.ok(gateOf(passwordHash).knows(value));
-  assert.ok(!gateOf(await hashPassword("another")).knows(value));
+  assert.ok(gateOf(passwordHash).viewer(value));
+  assert.ok(!gateOf(await hashPassword("another")).viewer(value));
   assert.throws(() => gateOf("plain"), /malformed/);
 });
 
 test("the PC is asked for a picture when the first viewer comes, and told to stop after the last", async () => {
   const headers = { cookie: cookieFrom(await signIn(PASSWORD)) };
-  assert.deepEqual(await (await upload("wanted?known=0", undefined, "GET")).json(), { wanted: false, viewers: 0 });
+  assert.deepEqual(await (await upload("wanted?known=0", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   const waiting = upload("wanted?known=0", undefined, "GET");
   await new Promise((done) => setTimeout(done, 30));
-  assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { phase: "starting", viewers: 1, show: null });
-  assert.deepEqual(await (await waiting).json(), { wanted: true, viewers: 1 }, "at once, not after the wait");
+  assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { phase: "starting", viewers: 1, show: null, votes: {}, mine: null, comments: 0 });
+  assert.deepEqual(await (await waiting).json(), { wanted: true, viewers: 1, votes: [], comments: 0 }, "at once, not after the wait");
   await putOnAir();
-  await upload("status", JSON.stringify({ show: { lanes: [{ name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: "x", secret: 1 }] } }));
+  await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: "x", secret: 1 }, { id: "<b>", name: "no lane" }] } }));
   assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(),
-    { phase: "live", viewers: 1, show: { lanes: [{ name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null }] } });
+    { phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null }] }, votes: {}, mine: null, comments: 0 });
   clock += 31_000;
-  assert.deepEqual(await (await upload("wanted?known=1", undefined, "GET")).json(), { wanted: false, viewers: 0 });
+  assert.deepEqual(await (await upload("wanted?known=1", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   assert.equal((await get("/live/0.m4s", { headers })).status, 404, "nothing is kept");
 });
 
@@ -245,4 +246,73 @@ test("parts of a file are understood as browsers ask for them", () => {
   assert.deepEqual([range("bytes=0-", 10), range("bytes=2-5", 10), range("bytes=-3", 10), range("bytes=5-99", 10)], [{ from: 0, to: 9 }, { from: 2, to: 5 }, { from: 7, to: 9 }, { from: 5, to: 9 }]);
   assert.deepEqual([range(undefined, 10), range("bytes=-", 10), range("bytes=1-2,4-5", 10)], [null, null, null]);
   assert.deepEqual([range("bytes=10-", 10), range("bytes=5-2", 10)], [false, false]);
+});
+
+const post = (path, value, cookie) => get(path, { method: "POST", body: JSON.stringify(value), headers: { cookie } });
+const showOf = (...ids) => upload("status", JSON.stringify({ show: { shown: ids[0], lanes: ids.map((id) => ({ id, name: `Hero ${id}`, level: 5 })) } }));
+
+test("one vote a browser: it moves, is taken back, and ends by itself", async () => {
+  const [sam, alex] = [cookieFrom(await signIn(PASSWORD)), cookieFrom(await signIn(PASSWORD))];
+  assert.equal((await post("/vote", { lane: "B" }, "")).status, 401);
+  assert.equal((await post("/vote", { lane: "B" }, sam)).status, 409, "nobody plays yet");
+  await showOf("A", "B", "BR-1");
+  assert.equal((await post("/vote", { lane: "Z" }, sam)).status, 409);
+  assert.equal((await post("/vote", {}, sam)).status, 409);
+  assert.deepEqual(await (await post("/vote", { lane: "B" }, sam)).json(), { votes: { B: 1 }, mine: { lane: "B", leftMs: 180_000 } });
+  clock += 10_000;
+  await post("/vote", { lane: "B" }, sam);
+  await showOf("A", "B", "BR-1");
+  await post("/vote", { lane: "B" }, alex);
+  assert.deepEqual((await (await showOf("A", "B", "BR-1")).json()).votes, [{ lane: "B", count: 2, ageMs: 10_000, leftMs: 180_000 }], "pressing again gains no time");
+  clock += 1_000;
+  await post("/vote", { lane: "BR-1" }, sam);
+  assert.deepEqual((await (await upload("wanted?known=1", undefined, "GET")).json()).votes.map(({ lane, count }) => [lane, count]), [["B", 1], ["BR-1", 1]], "the older vote first");
+  assert.deepEqual((await (await post("/vote", { lane: null }, sam)).json()), { votes: { B: 1 }, mine: null });
+  clock += 180_000;
+  assert.deepEqual((await (await showOf("A", "B")).json()).votes, []);
+});
+
+test("a comment reaches the PC once, and the agent's name and answer come back", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  assert.equal((await post("/comments", { text: "hi" }, "")).status, 401);
+  assert.equal((await get("/comments")).status, 401);
+  assert.equal((await post("/comments", { name: "Sam", text: " \n " }, cookie)).status, 400);
+  assert.equal((await post("/comments", { name: "  Sam\u202e\n of   Brill and a very long rest", text: "Why is he\r\nfishing?\u0007\n\n\n\nStill." }, cookie)).status, 200);
+  assert.equal((await (await showOf("A")).json()).comments, 1);
+  const [waiting] = await (await upload("comments", undefined, "GET")).json();
+  assert.deepEqual([waiting.name, waiting.text], ["Sam of Brill and a very", "Why is he\nfishing?\n\nStill."]);
+  await upload("comments/taken", JSON.stringify({ ids: [waiting.id] }));
+  assert.deepEqual(await (await upload("comments", undefined, "GET")).json(), []);
+
+  assert.equal((await upload(`comments/${waiting.id}/agent`, JSON.stringify({ agent: "Moss Lantern" }))).status, 200);
+  assert.equal((await upload(`comments/${waiting.id}/reply`, JSON.stringify({ text: "" }))).status, 404);
+  assert.equal((await upload(`comments/${"0".repeat(32)}/reply`, JSON.stringify({ text: "x" }))).status, 404);
+  assert.equal((await upload(`comments/${waiting.id}/reply`, JSON.stringify({ text: "He levels it." }))).status, 200);
+  assert.equal((await get(`/ingest/comments/${waiting.id}/reply`, { method: "POST", body: '{"text":"x"}', headers: { cookie } })).status, 401, "a viewer cannot answer as an agent");
+  const { revision, comments } = await (await get("/comments", { headers: { cookie } })).json();
+  assert.deepEqual([comments[0].agent, comments[0].replies.map(({ by, text }) => [by, text])], ["Moss Lantern", [["Moss Lantern", "He levels it."]]]);
+  assert.equal((await (await get(`/state?tab=${TAB}`, { headers: { cookie } })).json()).comments, revision);
+});
+
+test("nobody floods the agents", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  const codes = [];
+  for (let i = 0; i < 7; i += 1) codes.push((await post("/comments", { text: `${i}` }, cookie)).status);
+  assert.deepEqual(codes, [200, 200, 200, 200, 200, 200, 429]);
+  assert.equal((await post("/comments", { text: "me too" }, cookieFrom(await signIn(PASSWORD)))).status, 200, "somebody else may still write");
+  clock += 11 * 60_000;
+  assert.equal((await post("/comments", { text: "later" }, cookie)).status, 200);
+  assert.equal((await post("/comments", { text: "x".repeat(9_000) }, cookie)).status, 413);
+});
+
+test("comments survive a restart, and a damaged file does not stop the page", async () => {
+  const file = join(folder, "comments.json");
+  const before = await new Comments({ file, now }).open();
+  await Promise.all([before.add("a", { name: "Sam", text: "one" }), before.add("a", { name: "", text: "two" })]);
+  const after = await new Comments({ file, now }).open();
+  assert.deepEqual(after.list.map(({ name, text }) => [name, text]), [["Sam", "one"], ["Somebody", "two"]]);
+  assert.equal(after.waiting.length, 2);
+  writeFileSync(file, "{");
+  assert.deepEqual((await new Comments({ file, now }).open()).list, []);
+  assert.ok(readdirSync(folder).includes("comments.json.broken"));
 });

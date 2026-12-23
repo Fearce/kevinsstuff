@@ -10,6 +10,8 @@
   <link rel="preload" href="assets/fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/cam.css">
   <script src="assets/hls.light.min.js" defer></script>
+  <script src="assets/votes.js" defer></script>
+  <script src="assets/comments.js" defer></script>
   <script src="assets/cam.js" defer></script>
   <script src="assets/montages.js" defer></script>
 </head>
@@ -18,6 +20,7 @@
     <h1>Bot action-cam</h1>
     <p class="live" id="live" hidden><i aria-hidden="true"></i>Live</p>
     <p class="viewers" id="viewers" hidden></p>
+    <button class="quiet talk" id="talk" type="button" aria-expanded="false" aria-controls="comments">Comments<b class="new" hidden></b></button>
     <form method="post" action="logout"><button class="quiet" type="submit">Sign out</button></form>
   </header>
   <main>
@@ -30,16 +33,39 @@
         <button id="play" type="button" hidden>Play</button>
       </div>
       <div class="controls" id="controls">
+        <button id="talk-here" type="button" aria-label="Comments" title="Comments (C)" aria-expanded="false" aria-controls="comments">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3z"/></svg><b class="new" hidden></b>
+        </button>
         <button id="window" type="button" aria-label="Small window on top" title="Small window on top" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="M12 12h7v5h-7z" class="solid"/></svg>
+        </button>
+        <button id="fill" type="button" aria-label="Fill the window" title="Fill the window (W)" aria-pressed="false">
+          <svg class="grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2z"/><path d="M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>
+          <svg class="shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2z"/><path d="M6 9l3 3-3 3M18 9l-3 3 3 3"/></svg>
         </button>
         <button id="full" type="button" aria-label="Full screen" title="Full screen (F)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
       </div>
     </div>
-    <ol class="cast" id="cast" aria-label="Characters playing now"></ol>
+    <ul class="cast" id="cast" aria-label="Characters playing now"></ul>
+    <p class="ballot" id="ballot" role="status" hidden></p>
     <section class="montages" id="montages" hidden></section>
   </main>
+  <aside class="comments" id="comments" aria-label="Comments" hidden>
+    <div class="bar">
+      <h2>Comments</h2>
+      <button id="talk-close" type="button" aria-label="Close comments" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <ol id="thread" tabindex="0" aria-label="All comments"></ol>
+    <form id="write">
+      <label for="who">Your name</label>
+      <input id="who" name="name" maxlength="24" autocomplete="nickname">
+      <label for="words">Comment</label>
+      <textarea id="words" name="text" rows="3" maxlength="500" required></textarea>
+      <p class="refused" id="refused" role="alert" hidden></p>
+      <button type="submit">Send</button>
+    </form>
+  </aside>
 </body>
 </html>

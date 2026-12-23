@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Comments } from "./comments.js";
 import { Gate, tokenCheck } from "./gate.js";
 import { Montages } from "./montages.js";
 import { createCamServer } from "./server.js";
@@ -10,8 +12,12 @@ const host = env.HOST ?? "0.0.0.0";
 
 const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR, mostBytes: Number(env.MONTAGES_MAX_GB ?? 12) * 1e9 }).open() : null;
 
+// A file of a few kilobytes beside the montages.
+const comments = await new Comments({ file: env.MONTAGES_DIR ? join(env.MONTAGES_DIR, "comments.json") : null }).open();
+
 const server = createCamServer({
   montages,
+  comments,
   gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),
   isPc: tokenCheck(env.ACTIONCAM_PC_TOKEN_SHA256),
   publicDir: fileURLToPath(new URL("../public", import.meta.url)),

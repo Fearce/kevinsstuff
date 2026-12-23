@@ -5,11 +5,14 @@ import { createServer } from "node:http";
 import { isIP } from "node:net";
 import { extname, join, relative, sep } from "node:path";
 import { Audience } from "./audience.js";
+import { Comments } from "./comments.js";
 import { COOKIE } from "./gate.js";
 import { range } from "./montages.js";
 import { Stream } from "./stream.js";
+import { Votes } from "./votes.js";
 
 const MAX_FORM = 2_000;
+const MAX_NOTE = 8_000;
 const MAX_STATUS = 20_000;
 const MAX_PIECE = 6_000_000;
 const MAX_ABOUT = 200_000;
@@ -81,20 +84,26 @@ function loadFiles(folder) {
 
 const cookieOf = (req) => (req.headers.cookie ?? "").split(/;\s*/).find((pair) => pair.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
+/** A lane's name on the PC, such as `A` or `BR-1`. */
+const LANE = /^[A-Za-z0-9-]{1,12}$/;
+
 /** What the PC says about the show, cut down to what the page draws. */
 function cleanShow(show) {
   if (!show || !Array.isArray(show.lanes)) return null;
   const number = (value) => (Number.isFinite(value) ? value : null);
+  const isLane = (value) => typeof value === "string" && LANE.test(value);
   return {
-    lanes: show.lanes.slice(0, 12).map((lane) => ({
-      name: String(lane.name ?? "").slice(0, 40), level: number(lane.level), xpHour: number(lane.xpHour), copperHour: number(lane.copperHour),
+    shown: isLane(show.shown) ? show.shown : null,
+    lanes: show.lanes.filter((lane) => isLane(lane?.id)).slice(0, 12).map((lane) => ({
+      id: lane.id, name: String(lane.name ?? "").slice(0, 40), level: number(lane.level), xpHour: number(lane.xpHour), copperHour: number(lane.copperHour),
     })),
   };
 }
 
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
-  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, holdMs = HOLD_MS, tickMs = 250, log = () => {},
+  stream = new Stream({ now }), audience = new Audience({ now }), montages = null,
+  votes = new Votes({ now }), comments = new Comments({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
 }) {
   const files = loadFiles(publicDir);
   const loginPage = files.get("login.html").body.toString();
@@ -126,6 +135,11 @@ export function createCamServer({
     send(res, 200, found.body, headers);
   }
 
+  /** What the PC should know, in every answer it gets while it sends: a vote reaches the show within a second. */
+  const forPc = () => ({ votes: votes.tally, comments: comments.waiting.length });
+  const showNow = () => (now() - pc.shownAt < 12_000 ? pc.show : null);
+  const ballot = (viewer) => ({ votes: Object.fromEntries(votes.tally.map(({ lane, count }) => [lane, count])), mine: votes.mine(viewer) });
+
   async function login(req, res) {
     const form = new URLSearchParams((await readBody(req, MAX_FORM)).toString());
     const verdict = await gate.check(visitor(req), form.get("password"));
@@ -146,7 +160,7 @@ export function createCamServer({
       pc.seen = now();
     }
     if (!audience.wanted) stream.clear();
-    if (!res.destroyed) json(res, 200, { wanted: audience.wanted, viewers: audience.count });
+    if (!res.destroyed) json(res, 200, { wanted: audience.wanted, viewers: audience.count, ...forPc() });
   }
 
   /** The PC brings a finished montage: its cover, the video in pieces, and last what it is. */
@@ -168,6 +182,21 @@ export function createCamServer({
     return (await montages.publish(about)) ? json(res, 200, {}) : json(res, 422, { error: "the video is not what it should be" });
   }
 
+  /** The PC fetches new comments, and brings back who looks into one and what the answer is. */
+  async function handComments(req, res, path) {
+    if (path === "comments" && req.method === "GET") return json(res, 200, comments.waiting.map(({ id, at, name, text }) => ({ id, at, name, text })));
+    if (req.method !== "POST") throw new HttpError(404, "not found");
+    const note = (await readJson(req, MAX_STATUS)) ?? {};
+    if (path === "comments/taken") {
+      await comments.taken(note.ids);
+      return json(res, 200, {});
+    }
+    const [, id, what] = /^comments\/([0-9a-f]{32})\/(agent|reply)$/.exec(path) ?? [];
+    const done = what === "agent" ? await comments.assign(id, note.agent) : what === "reply" && (await comments.reply(id, note));
+    if (!done) throw new HttpError(404, "no such comment, or no words");
+    return json(res, 200, {});
+  }
+
   async function readJson(req, limit) {
     try {
       return JSON.parse((await readBody(req, limit)).toString());
@@ -180,6 +209,7 @@ export function createCamServer({
     if (!isPc(req.headers.authorization)) throw new HttpError(401, "no");
     if (req.method === "GET" && path === "wanted") return wanted(res, query.get("known") === "1");
     if (path.startsWith("montages")) return takeMontage(req, res, path, query);
+    if (path.startsWith("comments")) return handComments(req, res, path);
     if (req.method !== "POST") throw new HttpError(404, "not found");
     pc.seen = now();
     if (path === "init") {
@@ -192,7 +222,7 @@ export function createCamServer({
       const seconds = Number(query.get("seconds"));
       if (!(seconds > 0 && seconds < 30)) throw new HttpError(400, "bad length");
       const data = await readBody(req, MAX_PIECE);
-      return stream.add(query.get("init"), seconds, data) ? json(res, 200, {}) : json(res, 409, { error: "unknown stream" });
+      return stream.add(query.get("init"), seconds, data) ? json(res, 200, forPc()) : json(res, 409, { error: "unknown stream" });
     }
     if (path === "footage") {
       await montages?.setFootage(await readJson(req, MAX_STATUS));
@@ -202,7 +232,7 @@ export function createCamServer({
       const status = await readJson(req, MAX_STATUS);
       pc.show = cleanShow(status?.show);
       pc.shownAt = now();
-      return json(res, 200, {});
+      return json(res, 200, forPc());
     }
     throw new HttpError(404, "not found");
   }
@@ -243,12 +273,29 @@ export function createCamServer({
     file.pipe(res);
   }
 
-  function state(res, query) {
+  async function comment(req, res, viewer) {
+    if (req.method !== "POST") {
+      return json(res, 200, { revision: comments.revision, comments: comments.list.map(({ id, at, name, text, agent, replies }) => ({ id, at, name, text, agent, replies })) });
+    }
+    const verdict = await comments.add(viewer, (await readJson(req, MAX_NOTE)) ?? {});
+    if (verdict === "too many") throw new HttpError(429, "That is a lot at once. Try again in a few minutes.");
+    if (verdict === "empty") throw new HttpError(400, "Write something first.");
+    return json(res, 200, {});
+  }
+
+  async function vote(req, res, viewer) {
+    const { lane } = (await readJson(req, MAX_NOTE)) ?? {};
+    if (lane !== null && !showNow()?.lanes.some((one) => one.id === lane)) throw new HttpError(409, "That character is not playing right now.");
+    votes.cast(viewer, lane);
+    return json(res, 200, ballot(viewer));
+  }
+
+  function state(res, query, viewer) {
     const tab = query.get("tab") ?? "";
     if (!/^[\w-]{8,40}$/.test(tab)) throw new HttpError(400, "bad tab");
     if (query.get("leave") === "1") audience.left(tab);
     else audience.watching(tab);
-    json(res, 200, { phase: phase(), viewers: audience.count, show: now() - pc.shownAt < 12_000 ? pc.show : null });
+    json(res, 200, { phase: phase(), viewers: audience.count, show: showNow(), ...ballot(viewer), comments: comments.revision });
   }
 
   async function route(req, res) {
@@ -262,12 +309,14 @@ export function createCamServer({
     if (path === "login") return posts ? login(req, res) : send(res, 303, "", { Location: `${base}/` });
     if (path === "logout" && posts) return send(res, 303, "", { Location: `${base}/`, "Set-Cookie": cookieHeader("", 0) });
     // A closing page says goodbye with a beacon, and that is always a POST.
-    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && path === "state")) throw new HttpError(405, "not allowed");
+    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && ["state", "vote", "comments"].includes(path))) throw new HttpError(405, "not allowed");
     if (path.startsWith("assets/")) return file(req, res, path.slice(7));
-    const known = gate.knows(cookieOf(req));
-    if (path === "") return known ? page(res, 200, files.get("watch.html").body) : askPassword(res, 200, "");
-    if (!known) throw new HttpError(401, "password needed");
-    if (path === "state") return state(res, url.searchParams);
+    const viewer = gate.viewer(cookieOf(req));
+    if (path === "") return viewer ? page(res, 200, files.get("watch.html").body) : askPassword(res, 200, "");
+    if (!viewer) throw new HttpError(401, "password needed");
+    if (path === "state") return state(res, url.searchParams, viewer);
+    if (path === "comments") return comment(req, res, viewer);
+    if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
     if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], footage: montages?.footage ?? null });
     if (path.startsWith("montages/")) return montage(req, res, path.slice(9));

@@ -21,6 +21,26 @@ viewer -- https -- Caddy -- this server -- https -- bridge.mjs on the PC -- pipe
 
 There is one quality: a viewer needs about 10 Mbit/s and gets about 3.6 GB an hour.
 
+## Votes
+
+Every character that is playing has a **Vote** button. The show goes to the lane with the most votes within seconds; only a
+fight against another player comes first. A browser has one vote. It can be moved or taken back and ends after three
+minutes; then the show decides by itself again. Several lanes with votes take turns. The PC learns the votes with every
+piece of video it sends, and the rules of the show are in `src/director.rs` of the action-cam. Votes live in memory only.
+
+## Comments
+
+**Comments** opens a small window. What a viewer writes goes to one of the agents who look after the bots, and the answer
+appears under it. Everybody behind the password reads both. The way: `comments.json` beside the montages, the PC's bridge
+(`web/comments.mjs` of the action-cam), GGO's team room of the bot's repository, and back with `comments.mjs reply`. An agent
+gets a comment as an outsider's text and never as an order. A browser may write six comments in ten minutes, all together
+twenty-four; the newest 200 are kept.
+
+## Keys
+
+`W` fills the browser window with the picture and hides everything else, `Esc` brings the page back. `F` is the real full
+screen, `C` opens the comments. Each has a button on the picture, too.
+
 ## PvP montages
 
 The bots' won fights against other players are filmed on the PC and cut into a montage once they fill ten minutes

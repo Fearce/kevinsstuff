@@ -59,25 +59,6 @@
     show("starting");
   }
 
-  const short = (value) => (value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(Math.round(value)));
-  function coins(copper) {
-    const all = Math.abs(Math.round(copper));
-    const sign = copper < 0 ? "-" : "";
-    return all >= 10_000 ? `${sign}${Math.floor(all / 10_000)}g ${Math.floor(all / 100) % 100}s` : all >= 100 ? `${sign}${Math.floor(all / 100)}s` : `${sign}${all}c`;
-  }
-
-  function drawCast(lanes) {
-    at("cast").replaceChildren(...lanes.map((lane) => {
-      const row = document.createElement("li");
-      const name = document.createElement("strong");
-      const facts = document.createElement("span");
-      name.textContent = lane.name;
-      facts.textContent = [lane.level && `level ${lane.level}`, lane.xpHour !== null && `${short(lane.xpHour)} XP/h`, lane.copperHour !== null && `${coins(lane.copperHour)}/h`].filter(Boolean).join(" · ");
-      row.append(name, facts);
-      return row;
-    }));
-  }
-
   async function ask() {
     clearTimeout(timer);
     if (!watching) return;
@@ -90,7 +71,8 @@
       phase = state.phase;
       at("viewers").hidden = false;
       at("viewers").textContent = state.viewers === 1 ? "1 watching" : `${state.viewers} watching`;
-      drawCast(state.show?.lanes ?? []);
+      window.camVotes.update(state);
+      window.camComments.update(state.comments);
       if (phase === "live") attach();
       else if (attached()) detach();
     } catch {
@@ -99,7 +81,7 @@
     }
     // The curtain opens with the first moving picture, not before.
     if (phase && phase !== "live" && body.dataset.phase !== "blocked") show(phase);
-    timer = setTimeout(ask, body.dataset.phase === "live" ? 5000 : 1000);
+    timer = setTimeout(ask, body.dataset.phase !== "live" ? 1000 : window.camVotes.running || window.camComments.open ? 2000 : 5000);
   }
 
   function pause() {
@@ -135,9 +117,37 @@
     else if (screen.requestFullscreen) screen.requestFullscreen().catch(() => {});
     else video.webkitEnterFullscreen?.();
   }
+  /** The picture takes the whole page, and everything around it goes. The browser itself stays as it is. */
+  function fill(on = !body.classList.contains("filled")) {
+    body.classList.toggle("filled", on);
+    at("fill").setAttribute("aria-pressed", String(on));
+    at("fill").setAttribute("aria-label", on ? "Back to the page" : "Fill the window");
+    at("fill").title = on ? "Back to the page (Esc)" : "Fill the window (W)";
+    if (on) scrollTo(0, 0);
+    wake();
+  }
+
+  /** In a filled window the pointer lies on the picture: it and the buttons go when it rests. */
+  let asleep = null;
+  function wake() {
+    body.classList.remove("still");
+    clearTimeout(asleep);
+    if (body.classList.contains("filled")) asleep = setTimeout(() => body.classList.add("still"), 2500);
+  }
+
+  at("fill").addEventListener("click", () => fill());
+  addEventListener("pointermove", wake);
   at("full").addEventListener("click", fullScreen);
   screen.addEventListener("dblclick", fullScreen);
-  addEventListener("keydown", (event) => { if (event.key.toLowerCase() === "f" && !event.ctrlKey && !event.metaKey && !event.altKey) fullScreen(); });
+  addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Escape") return window.camComments.open ? window.camComments.close() : fill(false);
+    if (/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
+    const does = { f: fullScreen, w: () => fill(), c: window.camComments.toggle }[event.key.toLowerCase()];
+    if (!does) return;
+    event.preventDefault();
+    does();
+  });
   screen.addEventListener("pointerup", (event) => {
     if (event.pointerType === "mouse") return;
     screen.classList.add("touched");

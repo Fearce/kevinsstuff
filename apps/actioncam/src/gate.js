@@ -67,12 +67,13 @@ export class Gate {
     return { value: `${body}.${this.#sign(body)}`, maxAge: SESSION_MS / 1000 };
   }
 
-  knows(value) {
+  /** The browser behind this cookie, the same word as long as it is signed in. `null` for anybody else. */
+  viewer(value) {
     const [until, id, signature] = (value ?? "").split(".");
-    if (!until || !id || !signature) return false;
+    if (!until || !id || !signature) return null;
     const expected = Buffer.from(this.#sign(`${until}.${id}`));
     const given = Buffer.from(signature);
-    return given.length === expected.length && timingSafeEqual(given, expected) && Number(until) > this.#now();
+    return given.length === expected.length && timingSafeEqual(given, expected) && Number(until) > this.#now() ? id : null;
   }
 }
 

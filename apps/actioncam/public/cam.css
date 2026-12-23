@@ -51,11 +51,11 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .live { display: inline-flex; align-items: center; gap: 8px; padding: 1px 10px 2px; font-weight: 700; background: var(--blood); border-radius: 3px; }
 .live i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: beat 1.6s ease-in-out infinite; }
 .viewers { color: var(--ash); }
-.stage header form { margin-left: auto; }
+.talk { position: relative; margin-left: auto; }
 .quiet { padding: 6px 0; color: var(--ash); background: none; border: 0; }
 .quiet:hover { color: var(--bone); }
-/* As wide as the window allows while the whole picture and the cast below it stay in view. */
-.stage main { width: min(100%, calc((100dvh - 64px - 96px) * 16 / 9)); min-width: min(100%, 560px); margin: 0 auto; }
+/* As wide as the window allows while the whole picture and two rows of the cast stay in view. */
+.stage main { width: min(100%, calc((100dvh - 64px - 158px) * 16 / 9)); min-width: min(100%, 560px); margin: 0 auto; }
 .screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #05060a; border-radius: 4px; }
 .screen video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .screen:fullscreen { border-radius: 0; }
@@ -77,16 +77,65 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .controls { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; opacity: 0; transition: opacity .2s; }
 .screen:hover .controls, .controls:focus-within, .touched .controls { opacity: 1; }
 .stage:not([data-phase="live"]) .controls { display: none; }
-.controls button { width: 46px; height: 46px; padding: 11px; background: rgb(10 12 17 / .78); border: 0; border-radius: 4px; }
+.controls button { position: relative; width: 46px; height: 46px; padding: 11px; background: rgb(10 12 17 / .78); border: 0; border-radius: 4px; }
 .controls button:hover { background: rgb(38 43 54 / .92); }
 .controls svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
 .controls .solid { fill: currentColor; stroke: none; }
 
-.cast { display: flex; flex-wrap: wrap; gap: 4px 30px; padding: 14px 0 20px; list-style: none; }
-.cast li { position: relative; padding-left: 14px; }
-.cast li::before { content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; background: var(--line); }
-.cast strong { font-weight: 700; }
-.cast span { margin-left: 8px; color: var(--ash); }
+/* The cast and the votes */
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 0 26px; padding: 10px 0 0; list-style: none; }
+.cast li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; padding: 5px 0 5px 14px; }
+.cast li::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: var(--line); transition: background .3s; }
+.cast li.on::before { background: var(--blood); }
+.cast li > div { min-width: 0; }
+.cast .who { display: flex; align-items: baseline; gap: 8px; line-height: 1.15; }
+.cast strong, .cast .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cast .now { flex: none; font-size: 18px; color: #ff8d84; }
+.cast li:not(.on) .now { display: none; }
+.cast .facts { font-size: 18px; line-height: 1.2; }
+.cast button { flex: none; min-width: 68px; height: 36px; padding: 0 12px 1px; white-space: nowrap; background: none; border: 1px solid #3a4150; border-radius: 3px; }
+.cast button:hover { border-color: var(--gold); }
+.cast .own button { font-weight: 700; color: var(--ink); background: var(--gold); border-color: var(--gold); }
+.ballot { min-height: 1.35em; padding: 6px 0 20px; font-size: 19px; color: var(--ash); }
+.ballot.bad { color: #ff8d84; }
+
+/* The whole window for the picture */
+.filled { overflow: hidden; }
+.filled header, .filled .cast, .filled .ballot, .filled .montages { display: none; }
+.filled main { position: fixed; inset: 0; width: auto; min-width: 0; }
+.filled .screen { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; background: #000; }
+.filled.still .screen { cursor: none; }
+.filled.still .screen:hover .controls { opacity: 0; }
+.filled.still .controls:focus-within:has(:focus-visible) { opacity: 1; }
+#fill .shrink, .filled #fill .grow { display: none; }
+.filled #fill .shrink { display: block; }
+
+/* Comments */
+.new { position: absolute; top: -4px; right: -8px; min-width: 20px; padding: 0 5px; font-size: 16px; line-height: 20px; text-align: center; font-weight: 700; color: var(--ink); background: var(--gold); border-radius: 10px; }
+.talk .new { position: static; display: inline-block; margin-left: 7px; vertical-align: 1px; }
+.comments { position: fixed; z-index: 5; right: max(20px, env(safe-area-inset-right)); bottom: 20px; display: flex; flex-direction: column; width: min(380px, calc(100vw - 24px)); height: min(560px, calc(100dvh - 40px)); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 18px 50px rgb(0 0 0 / .55); }
+.comments .bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 10px 18px; border-bottom: 1px solid var(--line); }
+.comments h2 { font-size: 28px; }
+.comments .bar button { width: 40px; height: 40px; padding: 10px; color: var(--ash); background: none; border: 0; }
+.comments .bar button:hover { color: var(--bone); }
+.comments svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
+#thread { flex: 1; min-height: 0; margin: 0; padding: 14px 18px; overflow-y: auto; overscroll-behavior: contain; list-style: none; scrollbar-color: #3a4150 transparent; }
+#thread li + li { margin-top: 18px; }
+#thread .head { display: flex; align-items: baseline; gap: 9px; line-height: 1.2; }
+#thread .head time { font-size: 17px; color: var(--ash); }
+#thread .said { overflow-wrap: anywhere; white-space: pre-line; }
+#thread .answer { margin: 8px 0 0 2px; padding-left: 12px; border-left: 3px solid var(--gold); }
+#thread .answer strong { color: var(--gold); }
+#thread .waits, #thread .none { font-size: 19px; color: var(--ash); }
+#write { display: grid; gap: 4px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+#write label { font-size: 18px; color: var(--ash); }
+#write input, #write textarea { width: 100%; padding: 6px 10px; font: 500 20px/1.3 var(--data); letter-spacing: .02em; color: var(--bone); background: var(--ink); border: 1px solid var(--line); border-radius: 3px; resize: none; }
+#write input { height: 38px; margin-bottom: 4px; }
+#write input:focus, #write textarea:focus { border-color: var(--gold); outline: none; }
+#write button { justify-self: end; height: 42px; margin-top: 8px; padding: 0 22px; font-weight: 700; color: var(--ink); background: var(--gold); border: 0; border-radius: 3px; }
+#write button:hover { background: #ffdb8a; }
+#write button:disabled { opacity: .5; }
+#write .refused { margin-top: 4px; }
 
 /* Montages */
 .montages { padding: 18px 0 48px; border-top: 1px solid var(--line); }
@@ -125,15 +174,18 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 @media (prefers-reduced-motion: reduce) { .live i, .hall b { animation: none !important; } }
 @media (max-width: 640px) {
   .stage { padding: 0; }
-  .stage header { gap: 12px; padding: 0 14px; font-size: 19px; }
-  .stage h1 { font-size: 26px; }
+  .stage header { gap: 11px; padding: 0 14px; font-size: 19px; }
+  .stage h1 { font-size: 24px; }
+  .stage:not(.reel) .viewers { display: none; }
   .screen { border-radius: 0; }
-  .cast { padding: 14px; }
+  .cast { grid-template-columns: 1fr; padding: 14px 14px 0; }
+  .ballot { padding: 8px 14px 20px; }
+  .comments { right: 0; bottom: 0; width: 100%; height: min(560px, 72dvh); border-width: 1px 0 0; border-radius: 0; }
   .montages { padding: 18px 14px 40px; }
   .save { padding: 20px 14px 40px; }
   .reel .viewers { display: none; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .stage header, .cast, .montages, .fights, .save { display: none; }
+  .stage header, .cast, .ballot, .montages, .fights, .save { display: none; }
   .stage main { width: min(100%, calc(100dvh * 16 / 9)); min-width: 0; }
 }
