@@ -11,7 +11,7 @@
 
 ## In progress
 
-_(none: claim from Ready)_
+- **Password-protected live bot action-cam at kevinsstuff.com/actioncam/, on only while somebody watches** (owner, 2026-12-23; claimed by Clover Lenscap). Server in `apps/actioncam`, the picture comes from `scripts/ggos/action-cam` in garden-gnome-orchestrator.
 
 ## Done (newest first; keep the last 20)
 
