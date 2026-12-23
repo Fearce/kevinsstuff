@@ -299,6 +299,8 @@ test("nobody floods the agents", async () => {
   const codes = [];
   for (let i = 0; i < 7; i += 1) codes.push((await post("/comments", { text: `${i}` }, cookie)).status);
   assert.deepEqual(codes, [200, 200, 200, 200, 200, 200, 429]);
+  assert.equal((await post("/comments", { text: "5" }, cookie)).status, 200, "a second try after a broken line");
+  assert.equal((await (await get("/comments", { headers: { cookie } })).json()).comments.length, 6, "is not a second comment");
   assert.equal((await post("/comments", { text: "me too" }, cookieFrom(await signIn(PASSWORD)))).status, 200, "somebody else may still write");
   clock += 11 * 60_000;
   assert.equal((await post("/comments", { text: "later" }, cookie)).status, 200);

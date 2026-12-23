@@ -74,9 +74,11 @@
     const lane = mine && show?.lanes.find((one) => one.id === mine.lane);
     line.hidden = !show?.lanes.length;
     line.classList.toggle("bad", trouble !== "");
-    if (trouble) set(line, trouble);
-    else if (lane) set(line, `${show.shown === mine.lane ? `${lane.name} is on.` : `${lane.name} comes on next.`} Your vote ends in ${clock(left)}.`);
-    else if (show?.lanes.length) set(line, "Vote for a character and the show goes there, unless there is a PvP fight. A vote lasts three minutes.");
+    // The clock stands beside the words, or a screen reader would say them every second.
+    set(at("left"), lane && !trouble ? `Your vote ends in ${clock(left)}.` : "");
+    if (trouble) set(at("told"), trouble);
+    else if (lane) set(at("told"), show.shown === mine.lane ? `${lane.name} is on.` : `${lane.name} comes on next.`);
+    else if (show?.lanes.length) set(at("told"), "Vote for a character and the show goes there, unless there is a PvP fight. A vote lasts three minutes.");
   }
 
   function ballot(answer) {

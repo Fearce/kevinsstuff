@@ -136,7 +136,9 @@
   }
 
   at("fill").addEventListener("click", () => fill());
+  window.camFill = fill;
   addEventListener("pointermove", wake);
+  addEventListener("pointerdown", wake);
   at("full").addEventListener("click", fullScreen);
   screen.addEventListener("dblclick", fullScreen);
   addEventListener("keydown", (event) => {

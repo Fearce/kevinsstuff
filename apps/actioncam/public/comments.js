@@ -73,6 +73,8 @@
 
   function toggle(open, from = null) {
     if (open !== panel.hidden) return;
+    // Real full screen shows nothing but the picture. The filled window is as large and has room for this.
+    if (open && document.fullscreenElement) document.exitFullscreen().then(() => window.camFill(true)).catch(() => {});
     panel.hidden = !open;
     document.body.classList.toggle("talking", open);
     for (const button of openers) button.setAttribute("aria-expanded", String(open));
@@ -105,7 +107,7 @@
       at("words").value = "";
       refuse("");
       thread.scrollTop = thread.scrollHeight;
-      await load();
+      load().catch(() => {});
     } catch {
       refuse("The comment did not arrive. Try again.");
     } finally {
