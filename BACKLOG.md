@@ -11,9 +11,11 @@
 
 ## In progress
 
-- **Password-protected live bot action-cam at kevinsstuff.com/actioncam/, on only while somebody watches** (owner, 2026-12-23; claimed by Clover Lenscap). Server in `apps/actioncam`, the picture comes from `scripts/ggos/action-cam` in garden-gnome-orchestrator.
+_(none: claim from Ready)_
 
 ## Done (newest first; keep the last 20)
+
+- 2026-12-23 **[Live bot action-cam](https://kevinsstuff.com/actioncam/) behind a password, awake only while somebody watches** (be86372, Clover Lenscap): [deploy 51303025411](https://github.com/Fearce/kevinsstuff/actions/runs/51303025411) passed. Live in a real browser: picture 3.7 s after signing in, 60 pictures a second, none dropped in 30 s; television off and on again under a viewer cost at most 4 s; nothing runs for the page half a minute after the last viewer. [README](apps/actioncam/README.md).
 
 - 2026-12-19 **[Fury Warrior](https://kevinsstuff.com/blog/fury-warrior-rotation/) & [Arms Warrior](https://kevinsstuff.com/blog/arms-warrior-rotation/) rotation blog posts from 4,200 WoW Forever parses** (41ae989, Cinder Flume): [deploy 50547990856](https://github.com/Fearce/kevinsstuff/actions/runs/50547990856) passed; live desktop (1440px) and mobile (390px) Playwright checks verified `release.json` `41ae989`, `HTTP 200` on both posts, 3 stats, 3 charts each (8/9 tables), dark default theme, 0 errors and 0 horizontal overflow. Collected in one single-connection Brave CDP session (`0` failures); scripts and extracts in `D:\agent-data\kevinsstuff\warrior-wcl\`.
 
