@@ -11,7 +11,12 @@
 
 ## In progress
 
-- **Action-cam page: a clip of every won player fight, and montages of three to five minutes** (Reel Pebblecut, 2026-12-26).
+_(none: claim from Ready)_
+
+## Shipped, awaiting live proof
+
+- **Action-cam page: a page and a link for every won fight, beside montages of three to five minutes** (ef3ec67, Reel Pebblecut, 2026-12-26).
+  Clips 1 to 4 are live and play on PC and phone sizes ([deploy 51888844953](https://github.com/Fearce/kevinsstuff/actions/runs/51888844953)). The first montage comes by itself with the next good win; check its page and its links to the clips.
 
 ## Done (newest first; keep the last 20)
 
