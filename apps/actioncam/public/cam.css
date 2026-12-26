@@ -70,10 +70,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .hall b:nth-child(2) { transform: rotateY(8deg); }
 .hall b:nth-child(3) { transform: rotateY(-8deg); }
 .hall b:nth-child(4) { transform: rotateY(-24deg); }
-[data-phase="starting"] .hall b { animation: wake 2.4s ease-in-out infinite; }
-[data-phase="starting"] .hall b:nth-child(2) { animation-delay: .3s; }
-[data-phase="starting"] .hall b:nth-child(3) { animation-delay: .6s; }
-[data-phase="starting"] .hall b:nth-child(4) { animation-delay: .9s; }
+:is([data-phase="starting"], [data-phase="slow"]) .hall b { animation: wake 2.4s ease-in-out infinite; }
+:is([data-phase="starting"], [data-phase="slow"]) .hall b:nth-child(2) { animation-delay: .3s; }
+:is([data-phase="starting"], [data-phase="slow"]) .hall b:nth-child(3) { animation-delay: .6s; }
+:is([data-phase="starting"], [data-phase="slow"]) .hall b:nth-child(4) { animation-delay: .9s; }
 .controls { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; opacity: 0; transition: opacity .2s; }
 .screen:hover .controls, .controls:focus-within, .touched .controls { opacity: 1; }
 .stage:not([data-phase="live"]) .controls { display: none; }

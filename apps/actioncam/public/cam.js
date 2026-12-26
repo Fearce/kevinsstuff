@@ -7,8 +7,11 @@
   const tab = crypto.randomUUID();
   /** A page nobody looks at stops watching, so the PC at home can stop working. */
   const UNSEEN_MS = 45_000;
+  /** A start takes about 15 seconds. After this long something at home is wrong. */
+  const SLOW_MS = 40_000;
   const WORDS = {
     starting: ["Waking the cameras", "The show sleeps while nobody watches. It takes a few seconds."],
+    slow: ["The cameras have trouble starting", "The PC at home keeps trying. The picture comes by itself, but it can take some minutes."],
     offline: ["Nobody home", "The PC with the bots is not answering. The picture comes by itself once it is back."],
     lost: ["Connection lost", "Trying again."],
     paused: ["Paused", "You were away, so the show took a break."],
@@ -17,6 +20,7 @@
   let hls = null;
   let watching = true;
   let unseen = null;
+  let startingSince = null;
   let timer = null;
 
   function show(phase) {
@@ -25,6 +29,12 @@
     at("live").hidden = phase !== "live";
     at("play").hidden = phase !== "blocked";
     if (WORDS[phase]) [at("title").textContent, at("text").textContent] = WORDS[phase];
+  }
+
+  function slowOr(phase) {
+    if (phase !== "starting") { startingSince = null; return phase; }
+    startingSince ??= Date.now();
+    return Date.now() - startingSince > SLOW_MS ? "slow" : phase;
   }
 
   const native = () => !window.Hls?.isSupported() && video.canPlayType("application/vnd.apple.mpegurl") !== "";
@@ -68,7 +78,7 @@
       if (answer.status === 401) { location.reload(); return; }
       const state = await answer.json();
       if (!watching) return;
-      phase = state.phase;
+      phase = slowOr(state.phase);
       at("viewers").hidden = false;
       at("viewers").textContent = state.viewers === 1 ? "1 watching" : `${state.viewers} watching`;
       window.camVotes.update(state);
@@ -87,6 +97,7 @@
 
   function pause() {
     watching = false;
+    startingSince = null;
     clearTimeout(timer);
     navigator.sendBeacon(`state?tab=${tab}&leave=1`);
     detach();
