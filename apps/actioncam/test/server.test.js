@@ -9,7 +9,7 @@ import { Audience } from "../src/audience.js";
 import { Chat } from "../src/chat.js";
 import { Comments } from "../src/comments.js";
 import { Gate, hashPassword, tokenCheck } from "../src/gate.js";
-import { Montages, range } from "../src/montages.js";
+import { Clips, Montages, range } from "../src/montages.js";
 import { createCamServer, visitor } from "../src/server.js";
 import { Stream } from "../src/stream.js";
 
@@ -31,6 +31,7 @@ beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), "actioncam-"));
   server = createCamServer({
     montages: await new Montages({ folder, mostBytes: 40 }).open(),
+    clips: await new Clips({ folder: join(folder, "clips"), mostBytes: 40 }).open(),
     gate: gateOf(passwordHash), isPc: tokenCheck(createHash("sha256").update(TOKEN).digest("hex")), publicDir: fileURLToPath(new URL("../public", import.meta.url)),
     now, holdMs: 200, tickMs: 5, release: "abc", log: (error) => assert.fail(error),
   });
@@ -186,7 +187,7 @@ test("viewers are counted by tab, and a phone in full screen still counts", () =
 
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 const COVER = Buffer.from([0xff, 0xd8, 1, 2]);
-const aboutOf = (number, video) => JSON.stringify({ number, made: 5, seconds: 600, from: 1, to: 2, bytes: video.length, sha256: sha(video), fights: [{ at: 4.6, name: "Mage Misha", class: "Mage", level: 41, zone: "", beaten: ["level 43 Gnome Rogue"] }] });
+const aboutOf = (number, video) => JSON.stringify({ number, made: 5, seconds: 600, from: 1, to: 2, bytes: video.length, sha256: sha(video), fights: [{ at: 4.6, clip: 7, name: "Mage Misha", class: "Mage", level: 41, zone: "", beaten: ["level 43 Gnome Rogue"] }] });
 
 async function bring(number, video) {
   assert.equal((await upload(`montages/${number}/cover`, COVER)).status, 200);
@@ -230,17 +231,58 @@ test("a damaged montage is thrown away, and only the PC may bring one", async ()
 
 test("the oldest montage makes room, and what is left is known after a restart", async () => {
   for (const number of [1, 2, 3]) assert.equal(await bring(number, `${number}`.repeat(15)), 200);
-  assert.deepEqual(readdirSync(folder).sort(), ["2.jpg", "2.json", "2.mp4", "3.jpg", "3.json", "3.mp4"]);
+  assert.deepEqual(readdirSync(folder).sort(), ["2.jpg", "2.json", "2.mp4", "3.jpg", "3.json", "3.mp4", "clips"]);
   const again = await new Montages({ folder }).open();
   assert.deepEqual(again.list.map((montage) => montage.number), [3, 2]);
+});
+
+const clipOf = (number, video, more = {}) => JSON.stringify({
+  number, made: 5, seconds: 24, fought: 9, outcome: "won", lowest: 23, lane: "M-1", name: "Mage Misha", class: "Mage", level: 41, zone: "Feralas",
+  beaten: ["level 43 Gnome Rogue"], film: "C:/secret", bytes: video.length, sha256: sha(video), ...more,
+});
+
+async function bringClip(number, video, more) {
+  await upload(`clips/${number}/cover`, COVER);
+  await upload(`clips/${number}/video?at=0`, video);
+  return (await upload(`clips/${number}`, clipOf(number, video, more))).status;
+}
+
+test("a clip stands beside the montages, has a page of its own, and makes room for newer ones only among clips", async () => {
+  assert.equal(await bring(7, "montage seven"), 200);
+  assert.equal(await bringClip(7, "clip seven"), 200);
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  const list = async () => (await get("/montages.json", { headers: { cookie } })).json();
+  const { sha256, ...clip } = (await list()).clips[0];
+  assert.deepEqual(clip, { number: 7, made: 5, seconds: 24, bytes: 10, fought: 9, outcome: "won", lowest: 23, lane: "M-1", name: "Mage Misha", class: "Mage", level: 41, zone: "Feralas", beaten: ["level 43 Gnome Rogue"] }, "and nothing else the PC may say");
+  assert.equal((await list()).montages[0].fights[0].clip, 7);
+  assert.equal(await (await get("/clips/7.mp4", { headers: { cookie } })).text(), "clip seven");
+  assert.equal(await (await get("/montages/7.mp4", { headers: { cookie } })).text(), "montage seven");
+  assert.match(await (await get("/clips/7", { headers: { cookie } })).text(), /id="film"/);
+  for (const path of ["/clips/7.mp4", "/clips/7.jpg"]) assert.equal((await get(path)).status, 401, path);
+  assert.deepEqual(await (await get("/ingest/clips", { headers: pc })).json().then((all) => all.map(({ number }) => number)), [7]);
+  for (const number of [8, 9]) assert.equal(await bringClip(number, `${number}`.repeat(18)), 200);
+  assert.deepEqual([(await list()).clips.map(({ number }) => number), (await list()).montages.length], [[9, 8], 1]);
+  assert.deepEqual([(await get("/clips/7", { headers: { cookie } })).status, (await get("/clips/7.mp4", { headers: { cookie } })).status], [404, 404]);
+  assert.deepEqual((await new Clips({ folder: join(folder, "clips") }).open()).list.map(({ number }) => number), [9, 8], "also after a restart");
+});
+
+test("a shared link asks for the password and then leads to its video, and nowhere else", async () => {
+  const door = await get("/clips/7");
+  const text = await door.text();
+  assert.ok(door.status === 401 && text.includes('name="password"') && text.includes('name="next" value="clips/7"') && !text.includes("<video"));
+  assert.ok(text.includes('href="/actioncam/assets/cam.css"') && text.includes('action="/actioncam/login"'), "it stands one folder deeper than the front page");
+  const enter = (password, next) => get("/login", { method: "POST", body: new URLSearchParams({ password, next }) });
+  assert.match(await (await enter("wrong", "clips/7")).text(), /name="next" value="clips\/7"/, "a wrong password does not lose the way");
+  assert.equal((await enter(PASSWORD, "clips/7")).headers.get("location"), "/actioncam/clips/7");
+  for (const next of ["//example.com", "https://example.com", 'clips/7"><script>', "logout", ""]) assert.equal((await enter(PASSWORD, next)).headers.get("location"), "/actioncam/", next);
 });
 
 test("viewers see how far the next montage is", async () => {
   const cookie = cookieFrom(await signIn(PASSWORD));
   assert.equal((await (await get("/montages.json", { headers: { cookie } })).json()).footage, null);
-  assert.equal((await upload("footage", JSON.stringify({ seconds: 130, fights: 3, wanted: 600, path: "C:/secret" }))).status, 200);
-  assert.deepEqual((await (await get("/montages.json", { headers: { cookie } })).json()).footage, { seconds: 130, fights: 3, wanted: 600 });
-  assert.deepEqual((await new Montages({ folder }).open()).footage, { seconds: 130, fights: 3, wanted: 600 }, "also after a restart");
+  assert.equal((await upload("footage", JSON.stringify({ seconds: 130, fights: 3, wanted: 180, path: "C:/secret" }))).status, 200);
+  assert.deepEqual((await (await get("/montages.json", { headers: { cookie } })).json()).footage, { seconds: 130, fights: 3, wanted: 180 });
+  assert.deepEqual((await new Montages({ folder }).open()).footage, { seconds: 130, fights: 3, wanted: 180 }, "also after a restart");
 });
 
 test("parts of a file are understood as browsers ask for them", () => {

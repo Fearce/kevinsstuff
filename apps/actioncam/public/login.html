@@ -6,20 +6,21 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0a0c11">
   <title>Bot action-cam</title>
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/cam.css">
+  <link rel="icon" href="%base%/assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="%base%/assets/fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="%base%/assets/cam.css">
 </head>
 <body class="door">
   <main>
     <h1>Bot action-cam</h1>
     <p class="lead">A live look at the bots, wherever the fight is.</p>
-    <form method="post" action="login">
+    <form method="post" action="%base%/login">
       <label for="password">Password</label>
       <div class="field">
         <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
         <button type="submit">Watch</button>
       </div>
+      <!--next-->
       <!--message-->
     </form>
   </main>

@@ -85,6 +85,9 @@ function loadFiles(folder) {
 
 const cookieOf = (req) => (req.headers.cookie ?? "").split(/;\s*/).find((pair) => pair.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
+/** The page of one video. */
+const VIDEO_PAGE = /^(?:clips|montages)\/[1-9]\d{0,5}$/;
+
 /** A lane's name on the PC, such as `A` or `BR-1`. */
 const LANE = /^[A-Za-z0-9-]{1,12}$/;
 
@@ -103,11 +106,12 @@ function cleanShow(show) {
 
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
-  stream = new Stream({ now }), audience = new Audience({ now }), montages = null,
+  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null,
   votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
 }) {
   const files = loadFiles(publicDir);
-  const loginPage = files.get("login.html").body.toString();
+  const loginPage = files.get("login.html").body.toString().replaceAll("%base%", base);
+  const shelves = { montages, clips };
   const pc = { asking: 0, seen: -Infinity, show: null, shownAt: -Infinity };
   const cookieHeader = (value, maxAge) => `${COOKIE}=${value}; Path=${base}/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 
@@ -122,7 +126,10 @@ export function createCamServer({
   };
   const json = (res, status, value) => send(res, status, JSON.stringify(value), { "Content-Type": "application/json; charset=utf-8" });
   const page = (res, status, text) => send(res, status, text, { "Content-Type": TYPES[".html"] });
-  const askPassword = (res, status, message) => page(res, status, loginPage.replace("<!--message-->", message ? `<p class="refused" role="alert">${message}</p>` : ""));
+  /** `next` is where a shared link leads, once the password is right. */
+  const askPassword = (res, status, message, next = "") => page(res, status, loginPage
+    .replace("<!--message-->", message ? `<p class="refused" role="alert">${message}</p>` : "")
+    .replace("<!--next-->", next ? `<input type="hidden" name="next" value="${next}">` : ""));
 
   function file(req, res, name) {
     const found = files.get(name);
@@ -143,11 +150,12 @@ export function createCamServer({
 
   async function login(req, res) {
     const form = new URLSearchParams((await readBody(req, MAX_FORM)).toString());
+    const next = VIDEO_PAGE.test(form.get("next") ?? "") ? form.get("next") : "";
     const verdict = await gate.check(visitor(req), form.get("password"));
-    if (verdict === "locked") return askPassword(res, 429, "Too many wrong tries. Wait a quarter of an hour.");
-    if (verdict === "wrong") return askPassword(res, 401, "That is not the password.");
+    if (verdict === "locked") return askPassword(res, 429, "Too many wrong tries. Wait a quarter of an hour.", next);
+    if (verdict === "wrong") return askPassword(res, 401, "That is not the password.", next);
     const { value, maxAge } = gate.newSession();
-    send(res, 303, "", { Location: `${base}/`, "Set-Cookie": cookieHeader(value, maxAge) });
+    send(res, 303, "", { Location: `${base}/${next}`, "Set-Cookie": cookieHeader(value, maxAge) });
   }
 
   /** The PC's question whether to make a picture. The answer waits until it would be a new one. */
@@ -164,23 +172,24 @@ export function createCamServer({
     if (!res.destroyed) json(res, 200, { wanted: audience.wanted, viewers: audience.count, ...forPc() });
   }
 
-  /** The PC brings a finished montage: its cover, the video in pieces, and last what it is. */
-  async function takeMontage(req, res, path, query) {
-    if (!montages) throw new HttpError(404, "no room for montages");
-    if (path === "montages" && req.method === "GET") return json(res, 200, montages.list);
-    const [, id, what] = /^montages\/([1-9]\d{0,5})(?:\/(cover|video))?$/.exec(path) ?? [];
+  /** The PC brings a finished clip or montage: its cover, the video in pieces, and last what it is. */
+  async function takeVideo(req, res, path, query) {
+    const [, kind, id, what] = /^(clips|montages)(?:\/([1-9]\d{0,5})(?:\/(cover|video))?)?$/.exec(path) ?? [];
+    const shelf = shelves[kind];
+    if (!shelf) throw new HttpError(404, "not found");
+    if (!id && req.method === "GET") return json(res, 200, shelf.list);
     if (!id) throw new HttpError(404, "not found");
     const number = Number(id);
-    if (what === "video" && req.method === "GET") return json(res, 200, { size: await montages.videoSize(number) });
+    if (what === "video" && req.method === "GET") return json(res, 200, { size: await shelf.videoSize(number) });
     if (req.method !== "POST") throw new HttpError(404, "not found");
     if (what === "cover") {
-      if (!(await montages.cover(number, await readBody(req, MAX_PIECE)))) throw new HttpError(400, "no picture");
+      if (!(await shelf.cover(number, await readBody(req, MAX_PIECE)))) throw new HttpError(400, "no picture");
       return json(res, 200, {});
     }
-    if (what === "video") return json(res, 200, { size: await montages.add(number, Number(query.get("at")), await readBody(req, MAX_PIECE)) });
+    if (what === "video") return json(res, 200, { size: await shelf.add(number, Number(query.get("at")), await readBody(req, MAX_PIECE)) });
     const about = await readJson(req, MAX_ABOUT);
     if (about?.number !== number) throw new HttpError(400, "wrong number");
-    return (await montages.publish(about)) ? json(res, 200, {}) : json(res, 422, { error: "the video is not what it should be" });
+    return (await shelf.publish(about)) ? json(res, 200, {}) : json(res, 422, { error: "the video is not what it should be" });
   }
 
   /** The PC fetches new comments, and brings back who looks into one and what the answer is. */
@@ -209,7 +218,7 @@ export function createCamServer({
   async function ingest(req, res, path, query) {
     if (!isPc(req.headers.authorization)) throw new HttpError(401, "no");
     if (req.method === "GET" && path === "wanted") return wanted(res, query.get("known") === "1");
-    if (path.startsWith("montages")) return takeMontage(req, res, path, query);
+    if (/^(?:clips|montages)(?:\/|$)/.test(path)) return takeVideo(req, res, path, query);
     if (path.startsWith("comments")) return handComments(req, res, path);
     if (req.method !== "POST") throw new HttpError(404, "not found");
     pc.seen = now();
@@ -251,12 +260,14 @@ export function createCamServer({
     send(res, 200, data, { "Content-Type": piece ? "video/iso.segment" : "video/mp4", "Cache-Control": "private, max-age=60" });
   }
 
-  /** `3` is the page of montage 3, `3.mp4` its video, `3.jpg` its cover. */
-  async function montage(req, res, name) {
+  /** `3` is the page of clip or montage 3, `3.mp4` its video, `3.jpg` its cover. */
+  async function video(req, res, shelfName, name) {
     const [, id, kind] = /^([1-9]\d{0,5})(?:\.(mp4|jpg))?$/.exec(name) ?? [];
-    if (!id || !montages?.has(Number(id))) throw new HttpError(404, "no such montage");
-    if (!kind) return page(res, 200, files.get("montage.html").body);
-    const path = montages.file(Number(id), kind);
+    const shelf = shelves[shelfName];
+    if (!id || (!shelf?.has(Number(id)) && kind)) throw new HttpError(404, "no such video");
+    // An old link to a video that made room for newer ones leads to the page, which says so.
+    if (!kind) return page(res, shelf?.has(Number(id)) ? 200 : 404, files.get("video.html").body);
+    const path = shelf.file(Number(id), kind);
     const { size } = await stat(path);
     const part = range(req.headers.range, size);
     const headers = { ...HEADERS, "Content-Type": kind === "mp4" ? "video/mp4" : "image/jpeg", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=86400" };
@@ -328,14 +339,16 @@ export function createCamServer({
     if (path.startsWith("assets/")) return file(req, res, path.slice(7));
     const viewer = gate.viewer(cookieOf(req));
     if (path === "") return viewer ? page(res, 200, files.get("watch.html").body) : askPassword(res, 200, "");
+    if (!viewer && VIDEO_PAGE.test(path)) return askPassword(res, 401, "", path);
     if (!viewer) throw new HttpError(401, "password needed");
     if (path === "state") return state(res, url.searchParams, viewer);
     if (path === "comments") return comment(req, res, viewer);
     if (path === "chat") return talk(req, res, viewer, url.searchParams);
     if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
-    if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], footage: montages?.footage ?? null });
-    if (path.startsWith("montages/")) return montage(req, res, path.slice(9));
+    if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], clips: clips?.list ?? [], footage: montages?.footage ?? null });
+    if (path.startsWith("montages/")) return video(req, res, "montages", path.slice(9));
+    if (path.startsWith("clips/")) return video(req, res, "clips", path.slice(6));
     throw new HttpError(404, "not found");
   }
 

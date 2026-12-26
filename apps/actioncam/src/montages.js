@@ -7,16 +7,18 @@ import { pipeline } from "node:stream/promises";
 const text = (value, most) => String(value ?? "").slice(0, most);
 const number = (value) => (Number.isFinite(value) && value >= 0 ? value : 0);
 
+const file = (about) => ({ number: about.number, made: number(about.made), seconds: number(about.seconds), bytes: number(about.bytes), sha256: text(about.sha256, 64) });
+const fighters = (fight) => ({
+  lane: text(fight?.lane, 12), name: text(fight?.name, 40), class: text(fight?.class, 20), level: number(fight?.level), zone: text(fight?.zone, 60),
+  beaten: (Array.isArray(fight?.beaten) ? fight.beaten : []).slice(0, 10).map((who) => text(who, 60)),
+});
+
 /** Only what the page draws, in the shape it expects. */
-function clean(about) {
-  return {
-    number: about.number, made: number(about.made), seconds: number(about.seconds), from: number(about.from), to: number(about.to), bytes: number(about.bytes), sha256: text(about.sha256, 64),
-    fights: (Array.isArray(about.fights) ? about.fights : []).slice(0, 200).map((fight) => ({
-      at: number(fight?.at), name: text(fight?.name, 40), class: text(fight?.class, 20), level: number(fight?.level), zone: text(fight?.zone, 60),
-      beaten: (Array.isArray(fight?.beaten) ? fight.beaten : []).slice(0, 10).map((who) => text(who, 60)),
-    })),
-  };
-}
+const cleanMontage = (about) => ({
+  ...file(about), from: number(about.from), to: number(about.to),
+  fights: (Array.isArray(about.fights) ? about.fights : []).slice(0, 200).map((fight) => ({ at: number(fight?.at), clip: number(fight?.clip), ...fighters(fight) })),
+});
+const cleanClip = (about) => ({ ...file(about), fought: number(about.fought), outcome: text(about.outcome, 12), lowest: Number.isFinite(about.lowest) ? about.lowest : null, ...fighters(about) });
 
 const sizeOf = (path) => stat(path).then((found) => found.size, () => 0);
 
@@ -26,17 +28,18 @@ async function sha256(path) {
   return hash.digest("hex");
 }
 
-/** Finished montages on the disk, `<number>.mp4` with a cover and a description. An unfinished one is `<number>.part`. */
-export class Montages {
+/** Finished videos of one kind on the disk, `<number>.mp4` with a cover and a description. An unfinished one is `<number>.part`. */
+class Videos {
   #folder;
   #most;
+  #clean;
   #known = new Map();
-  #footage = null;
   #busy = new Set();
 
-  constructor({ folder, mostBytes = 12e9 }) {
+  constructor({ folder, mostBytes, clean }) {
     this.#folder = folder;
     this.#most = mostBytes;
+    this.#clean = clean;
   }
 
   async open() {
@@ -44,11 +47,10 @@ export class Montages {
     for (const name of await readdir(this.#folder)) {
       if (!/^\d{1,6}\.json$/.test(name)) continue;
       try {
-        const about = clean(JSON.parse(await readFile(join(this.#folder, name), "utf8")));
+        const about = this.#clean(JSON.parse(await readFile(join(this.#folder, name), "utf8")));
         if ((await sizeOf(this.file(about.number, "mp4"))) === about.bytes) this.#known.set(about.number, about);
-      } catch { /* a half-written description hides one montage, not the page */ }
+      } catch { /* a half-written description hides one video, not the page */ }
     }
-    this.#footage = await readFile(join(this.#folder, "footage.json"), "utf8").then(JSON.parse, () => null);
     return this;
   }
 
@@ -63,18 +65,6 @@ export class Montages {
   /** The newest first. */
   get list() {
     return [...this.#known.values()].sort((a, b) => b.number - a.number);
-  }
-
-  /** How much is filmed for the next one. */
-  get footage() {
-    return this.#footage;
-  }
-
-  async setFootage(status) {
-    const next = { seconds: number(status?.seconds), fights: number(status?.fights), wanted: number(status?.wanted) };
-    if (JSON.stringify(next) === JSON.stringify(this.#footage)) return;
-    this.#footage = next;
-    await writeFile(join(this.#folder, "footage.json"), JSON.stringify(next));
   }
 
   async cover(id, data) {
@@ -102,7 +92,7 @@ export class Montages {
 
   /** @returns {Promise<boolean>} false when the video is not what the description says; it is then thrown away */
   async publish(about) {
-    const wanted = clean(about);
+    const wanted = this.#clean(about);
     const id = wanted.number;
     if (this.has(id)) return this.#known.get(id).sha256 === wanted.sha256;
     if (this.#busy.has(id)) return false;
@@ -129,12 +119,48 @@ export class Montages {
   async #makeRoom() {
     const all = this.list;
     let bytes = 0;
-    for (const [i, montage] of all.entries()) {
-      bytes += montage.bytes;
+    for (const [i, video] of all.entries()) {
+      bytes += video.bytes;
       if (i === 0 || bytes <= this.#most) continue;
-      this.#known.delete(montage.number);
-      for (const kind of ["json", "mp4", "jpg"]) await rm(this.file(montage.number, kind), { force: true });
+      this.#known.delete(video.number);
+      for (const kind of ["json", "mp4", "jpg"]) await rm(this.file(video.number, kind), { force: true });
     }
+  }
+}
+
+/** One won fight each, whole. */
+export class Clips extends Videos {
+  constructor({ folder, mostBytes = 6e9 }) {
+    super({ folder, mostBytes, clean: cleanClip });
+  }
+}
+
+/** The best fights, three to five minutes of them. */
+export class Montages extends Videos {
+  #status;
+  #footage = null;
+
+  constructor({ folder, mostBytes = 12e9 }) {
+    super({ folder, mostBytes, clean: cleanMontage });
+    this.#status = join(folder, "footage.json");
+  }
+
+  async open() {
+    await super.open();
+    this.#footage = await readFile(this.#status, "utf8").then(JSON.parse, () => null);
+    return this;
+  }
+
+  /** How much is filmed for the next one. */
+  get footage() {
+    return this.#footage;
+  }
+
+  async setFootage(status) {
+    const next = { seconds: number(status?.seconds), fights: number(status?.fights), wanted: number(status?.wanted) };
+    if (JSON.stringify(next) === JSON.stringify(this.#footage)) return;
+    this.#footage = next;
+    await writeFile(this.#status, JSON.stringify(next));
   }
 }
 

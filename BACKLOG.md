@@ -11,7 +11,7 @@
 
 ## In progress
 
-_(none: claim from Ready)_
+- **Action-cam page: a clip of every won player fight, and montages of three to five minutes** (Reel Pebblecut, 2026-12-26).
 
 ## Done (newest first; keep the last 20)
 

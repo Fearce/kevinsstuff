@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Chat } from "./chat.js";
 import { Comments } from "./comments.js";
 import { Gate, tokenCheck } from "./gate.js";
-import { Montages } from "./montages.js";
+import { Clips, Montages } from "./montages.js";
 import { createCamServer } from "./server.js";
 
 const { env } = process;
@@ -12,6 +12,7 @@ const port = Number(env.PORT ?? 8080);
 const host = env.HOST ?? "0.0.0.0";
 
 const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR, mostBytes: Number(env.MONTAGES_MAX_GB ?? 12) * 1e9 }).open() : null;
+const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR, "clips"), mostBytes: Number(env.CLIPS_MAX_GB ?? 6) * 1e9 }).open() : null;
 
 // Files of a few kilobytes beside the montages.
 const kept = (name) => (env.MONTAGES_DIR ? join(env.MONTAGES_DIR, name) : null);
@@ -20,6 +21,7 @@ const chat = await new Chat({ file: kept("chat.json"), log: (error) => console.e
 
 const server = createCamServer({
   montages,
+  clips,
   comments,
   chat,
   gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),

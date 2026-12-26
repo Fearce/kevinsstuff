@@ -48,13 +48,18 @@ twenty-four; the newest 200 are kept.
 `W` fills the browser window with the picture and hides everything else, `Esc` brings the page back. `F` is the real full
 screen, `C` opens the chat. Each has a button on the picture, too.
 
-## PvP montages
+## Fight clips and montages
 
-The bots' won fights against other players are filmed on the PC and cut into a montage once they fill ten minutes
-(`web/montages.mjs` and `src/montage.rs` of the action-cam). The PC then brings it here: `ingest/montages/<number>/cover`, the
-video in pieces of 4 MB (`…/video?at=<offset>`, it goes on where the last try stopped), and last its description with size and
-SHA-256. Only a video that matches is shown. It lies in `~/actioncam/montages` on the host, at most 12 GB; then the oldest
-goes, and the PC still has it. Watching one does not wake the PC.
+The bots' won fights against other players are filmed on the PC. Each becomes a clip of its own within a minute or so, the whole
+fight, and the best of them a montage of three to five minutes (`web/montages.mjs` and `src/montage.rs` of the action-cam).
+Every clip and montage has a page and a link: `clips/<number>` and `montages/<number>`, with `#t=<seconds>` for a place in a
+montage. A montage names its fights and links to their clips, a clip to its montage. Somebody who opens a shared link without
+being signed in types the password and lands on that video.
+
+The PC brings both in the same way: `ingest/<clips or montages>/<number>/cover`, the video in pieces of 4 MB
+(`…/video?at=<offset>`, it goes on where the last try stopped), and last its description with size and SHA-256. Only a video
+that matches is shown. Montages lie in `~/actioncam/montages` on the host, at most 12 GB, and clips in `clips` inside it, at most
+6 GB (`MONTAGES_MAX_GB`, `CLIPS_MAX_GB`); then the oldest go, and their links say so. Watching one does not wake the PC.
 
 ## Who gets in
 

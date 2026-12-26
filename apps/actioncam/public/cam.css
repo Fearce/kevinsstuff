@@ -101,7 +101,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 
 /* The whole window for the picture */
 .filled { overflow: hidden; }
-.filled header, .filled .cast, .filled .ballot, .filled .montages { display: none; }
+.filled header, .filled .cast, .filled .ballot, .filled .videos { display: none; }
 .filled main { position: fixed; inset: 0; width: auto; min-width: 0; }
 .filled .screen { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; background: #000; }
 .filled.still .screen { cursor: none; }
@@ -173,37 +173,55 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .talking.filled .side { top: calc(100vw * 9 / 16); }
 }
 
-/* Montages */
-.montages { padding: 18px 0 48px; border-top: 1px solid var(--line); }
-.montages h2 { font-size: 34px; }
-.montages ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 26px 22px; margin-top: 18px; padding: 0; list-style: none; }
-.montages li a { display: block; text-decoration: none; }
+/* Montages and clips */
+.videos { padding: 18px 0 40px; border-top: 1px solid var(--line); }
+.videos .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.videos select { height: 40px; padding: 0 10px; font: inherit; color: var(--bone); background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.more { display: block; height: 44px; margin: 30px auto 0; padding: 0 24px 1px; background: none; border: 1px solid #3a4150; border-radius: 3px; }
+.more:hover { border-color: var(--gold); }
+.videos h2 { font-size: 34px; }
+.videos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 26px 22px; margin-top: 18px; padding: 0; list-style: none; }
+.videos li a { display: block; text-decoration: none; }
 .cover { position: relative; display: block; margin-bottom: 8px; }
 .cover img { display: block; width: 100%; height: auto; border-radius: 3px; background: var(--panel); }
 .cover::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; border-radius: 3px; transition: border-color .15s; }
-.montages a:hover .cover::after { border-color: var(--gold); }
+.videos a:hover .cover::after { border-color: var(--gold); }
 .length { position: absolute; right: 8px; bottom: 8px; padding: 0 7px 1px; font-weight: 700; background: rgb(10 12 17 / .84); border-radius: 2px; }
-.montages strong { display: block; font-size: 24px; line-height: 1.15; }
+.videos strong { display: block; font-size: 24px; line-height: 1.15; }
 .facts, .next { color: var(--ash); }
 .next { max-width: 62ch; margin-top: 14px; }
-.montages ul + .next { margin-top: 28px; }
+.videos ul + .next { margin-top: 28px; }
 .next progress { display: block; width: min(420px, 100%); height: 6px; margin-top: 10px; border: 0; border-radius: 3px; overflow: hidden; appearance: none; background: var(--line); }
 .next progress::-webkit-progress-bar { background: var(--line); }
 .next progress::-webkit-progress-value { background: var(--gold); }
 .next progress::-moz-progress-bar { background: var(--gold); }
 
-/* One montage */
+/* One montage or clip */
 .reel header > a { margin-left: auto; text-decoration: none; }
 .fights { margin: 14px 0 0; padding: 0; list-style: none; }
-.fights li { border-bottom: 1px solid var(--line); }
-.fights button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; width: 100%; padding: 9px 12px; text-align: left; background: none; border: 0; }
+.fights li { display: flex; border-bottom: 1px solid var(--line); }
+.fights button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; flex: 1; min-width: 0; padding: 9px 12px; text-align: left; background: none; border: 0; }
 .fights button:hover { background: var(--panel); }
 .fights time { min-width: 3.2em; color: var(--ash); font-variant-numeric: tabular-nums; }
 .fights span { color: var(--ash); }
 .fights .beaten { color: var(--bone); }
 .fights .now { box-shadow: inset 3px 0 0 var(--gold); }
 .fights .now time { color: var(--gold); }
-.save { padding: 20px 0 48px; color: var(--ash); }
+.whole { flex: none; align-self: center; padding: 9px 12px; color: var(--ash); }
+.whole:hover, .acts a:hover { color: var(--bone); }
+.gone { padding: 60px 0; font-size: 24px; color: var(--ash); }
+.clip { padding: 16px 0 0; }
+.clip h2 { font-size: clamp(28px, 4vw, 40px); }
+.clip dl { display: flex; flex-wrap: wrap; gap: 12px 34px; margin-top: 14px; }
+.clip dt { font-size: 18px; line-height: 1.2; color: var(--ash); }
+.clip dd { font-size: 23px; line-height: 1.25; }
+#used { margin-top: 14px; color: var(--ash); }
+#used a { color: var(--gold); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 22px 0 48px; }
+.acts button { min-width: 128px; height: 44px; padding: 0 20px 1px; font-weight: 700; color: var(--ink); background: var(--gold); border: 0; border-radius: 3px; }
+.acts button:hover { background: #ffdb8a; }
+.acts a { padding: 8px 0; color: var(--ash); }
+.acts nav { display: flex; gap: 24px; margin-left: auto; }
 
 @keyframes said { from { opacity: 0; translate: 0 6px; } }
 @keyframes beat { 50% { opacity: .35; } }
@@ -217,11 +235,13 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .screen { border-radius: 0; }
   .cast { grid-template-columns: 1fr; padding: 14px 14px 0; }
   .ballot { padding: 8px 14px 20px; }
-  .montages { padding: 18px 14px 40px; }
-  .save { padding: 20px 14px 40px; }
+  .videos { padding: 18px 14px 40px; }
+  .clip, .gone { padding-left: 14px; padding-right: 14px; }
+  .acts { padding: 22px 14px 40px; }
+  .acts nav { width: 100%; margin: 0; justify-content: space-between; }
   .reel .viewers { display: none; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .stage header, .cast, .ballot, .montages, .fights, .save { display: none; }
+  .stage header, .cast, .ballot, .videos, .fights, .clip, .acts { display: none; }
   .stage main { width: min(100%, calc(100dvh * 16 / 9)); min-width: 0; }
 }

@@ -5,24 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0a0c11">
-  <title>PvP montage</title>
+  <title>Bot action-cam</title>
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/cam.css">
-  <script src="../assets/montages.js" defer></script>
+  <script src="../assets/videos.js" defer></script>
 </head>
 <body class="stage reel">
   <header>
-    <h1 id="title">PvP montage</h1>
+    <h1 id="title">Bot action-cam</h1>
     <p class="viewers" id="about"></p>
     <a class="quiet" href="../">Back to the live show</a>
   </header>
   <main>
-    <div class="screen">
+    <div class="screen" id="screen">
       <video id="film" controls autoplay muted playsinline preload="metadata"></video>
     </div>
-    <ol class="fights" id="fights" aria-label="Fights in this montage"></ol>
-    <p class="save"><a id="save" download>Save the video</a></p>
+    <p class="gone" id="gone" hidden>This video is no longer here. Old ones make room for new ones.</p>
+    <div class="clip" id="clip" hidden>
+      <h2 id="fight"></h2>
+      <dl id="facts"></dl>
+      <p id="used" hidden></p>
+    </div>
+    <ol class="fights" id="fights" aria-label="Fights in this montage" hidden></ol>
+    <div class="acts" id="acts" hidden>
+      <button id="share" type="button">Copy link</button>
+      <a id="save" download>Save the video</a>
+      <nav aria-label="Other clips"><a id="earlier" hidden>Earlier fight</a><a id="later" hidden>Later fight</a></nav>
+    </div>
   </main>
 </body>
 </html>
