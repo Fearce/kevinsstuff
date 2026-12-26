@@ -16,7 +16,7 @@ _(none: claim from Ready)_
 ## Shipped, awaiting live proof
 
 - **Action-cam page: a page and a link for every won fight, beside montages of three to five minutes** (ef3ec67, Reel Pebblecut, 2026-12-26).
-  Clips 1 to 4 are live and play on PC and phone sizes ([deploy 51888844953](https://github.com/Fearce/kevinsstuff/actions/runs/51888844953)). The first montage comes by itself with the next good win; check its page and its links to the clips.
+  Clips 1 and 4 are live and play on PC and phone sizes ([deploy 51888844953](https://github.com/Fearce/kevinsstuff/actions/runs/51888844953)). Clips 2 and 3 were taken down on 26 December: somebody else had killed the enemy, and the PC now refuses such films. The first montage comes by itself once real wins fill three minutes (1:15 so far); check its page and its links to the clips.
 
 ## Done (newest first; keep the last 20)
 
