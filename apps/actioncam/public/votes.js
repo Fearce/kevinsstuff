@@ -102,8 +102,9 @@
     }
     if (vitals.childNodes.length) header.append(vitals);
 
-    const primaryNow = lane.now || lane.headline || null;
-    const secondaryHeadline = lane.headline && lane.now && lane.headline.toLowerCase() !== lane.now.toLowerCase() ? lane.headline : null;
+    const genericNow = lane.now && lane.headline && /^win this fight$/i.test(lane.now);
+    const primaryNow = genericNow ? lane.headline : (lane.now || lane.headline || null);
+    const secondaryHeadline = !genericNow && lane.headline && lane.now && lane.headline.toLowerCase() !== lane.now.toLowerCase() ? lane.headline : null;
     const whereTravel = [lane.where, lane.how].filter(Boolean).join(" · ") || null;
     const logSummary = [lane.quests, lane.objectives].filter(Boolean).join(" · ") || null;
 

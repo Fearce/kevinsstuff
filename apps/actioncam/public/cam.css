@@ -144,7 +144,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 
 /* The cast and the votes */
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 8px; padding: 10px 0 0; list-style: none; }
-.cast li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 7px 10px 7px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; transition: border-color .15s, background .15s; }
+.cast li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; padding: 7px 8px 7px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; transition: border-color .15s, background .15s; }
 .cast li:not(.away):hover { border-color: var(--line-hi); background: var(--panel-hi); }
 .cast li::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--cls, rgb(255 255 255 / .16)); opacity: .78; transition: background .25s, opacity .25s; }
 .cast li.on { background: linear-gradient(90deg, rgb(224 72 63 / .11), var(--panel) 55%); border-color: rgb(224 72 63 / .34); }
@@ -153,17 +153,17 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast li.away { background: rgb(16 19 26 / .52); border-color: rgb(255 255 255 / .05); }
 .cast li.away::before { background: rgb(255 255 255 / .08); opacity: 1; }
 .cast-info { min-width: 0; flex: 1; }
-.cast .who { display: flex; align-items: center; gap: 6px; line-height: 1.15; }
+.cast .who { display: flex; align-items: center; gap: 5px; line-height: 1.15; }
 .cast strong, .cast .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cast strong { font-size: 20px; }
-.cast .lane { flex: none; padding: 0 5px; font-size: 14px; font-weight: 700; color: var(--ash); background: rgb(255 255 255 / .06); border-radius: 3px; }
-.cast .combat-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgb(255 204 92 / .7); }
+.cast strong { font-size: 19px; }
+.cast .lane { flex: none; padding: 0 5px; font-size: 13px; font-weight: 700; color: var(--ash); background: rgb(255 255 255 / .06); border-radius: 3px; }
+.cast .combat-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgb(255 204 92 / .7); }
 .cast .away strong, .cast .away .facts { opacity: .52; }
-.cast .now { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 1px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #ff9c94; background: var(--blood-soft); border-radius: 3px; }
+.cast .now { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 5px 1px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #ff9c94; background: var(--blood-soft); border-radius: 3px; }
 .cast .now i { width: 5px; height: 5px; border-radius: 50%; background: var(--blood); }
 .cast li:not(.on) .now { display: none; }
 .cast .facts { margin-top: 1px; font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.cast button { flex: none; min-width: 62px; height: 32px; padding: 0 11px 1px; font-size: 18px; white-space: nowrap; background: rgb(255 255 255 / .03); border: 1px solid var(--line-hi); border-radius: 5px; transition: border-color .15s, background .15s, color .15s; }
+.cast button { flex: none; min-width: 54px; height: 32px; padding: 0 9px 1px; font-size: 18px; white-space: nowrap; background: rgb(255 255 255 / .03); border: 1px solid var(--line-hi); border-radius: 5px; transition: border-color .15s, background .15s, color .15s; }
 .cast button:hover { border-color: var(--gold); background: var(--gold-soft); color: var(--bone); }
 .cast .own button { font-weight: 700; color: var(--ink); background: var(--gold); border-color: var(--gold); }
 .cast .own button:hover { background: #ffdb8a; }
