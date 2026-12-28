@@ -13,13 +13,9 @@
 
 _(none: claim from Ready)_
 
-## Shipped, awaiting live proof
-
-- **Action-cam page: a page and a link for every won fight, beside montages of three to five minutes** (ef3ec67, Reel Pebblecut, 2026-12-26).
-  Clips 1 and 4 are live and play on PC and phone sizes ([deploy 51888844953](https://github.com/Fearce/kevinsstuff/actions/runs/51888844953)). Clips 2 and 3 were taken down on 26 December: somebody else had killed the enemy, and the PC now refuses such films. The first montage comes by itself once real wins fill three minutes (1:15 so far); check its page and its links to the clips.
-
 ## Done (newest first; keep the last 20)
 
+- 2026-12-28 **Action-cam page: a page and a link for every won fight, beside montages of three to five minutes** (ef3ec67, Reel Pebblecut): montage 1 made itself on 27 December at 03:14: five won fights, 3:04, on [its page](https://kevinsstuff.com/actioncam/montages/1) with links to its clips and back, tried on PC and phone sizes; six clips are live.
 - 2026-12-23 **Action-cam page: a chat for the viewers, votes for the next lane, comments that an agent answers, and a picture that fills the window** (c5c4660, 3962fcb, eed5906, Clover Lenscap): [deploy 51354506933](https://github.com/Fearce/kevinsstuff/actions/runs/51354506933) passed. Live: a chat line was in the other window after 89 ms, a vote moved the show after 0.7 s, a comment reached the lanes' agent after 12 s, 60 pictures a second and none dropped in 15 s. [README](apps/actioncam/README.md#votes).
 - 2026-12-23 **[Live bot action-cam](https://kevinsstuff.com/actioncam/) behind a password, awake only while somebody watches** (be86372, Clover Lenscap): [deploy 51303025411](https://github.com/Fearce/kevinsstuff/actions/runs/51303025411) passed. Live in a real browser: picture 3.7 s after signing in, 60 pictures a second, none dropped in 30 s; television off and on again under a viewer cost at most 4 s; nothing runs for the page half a minute after the last viewer. [README](apps/actioncam/README.md).
 
