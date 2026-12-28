@@ -75,92 +75,6 @@
     if (node.textContent !== text) node.textContent = text;
   }
 
-  function vitalBar(kind, label, value) {
-    const pct = Math.max(0, Math.min(100, Math.round(value)));
-    const state = kind === "hp" ? (pct <= 25 ? " crit" : pct <= 50 ? " low" : "") : "";
-    const wrap = make("span", `now-vital ${kind}${state}`);
-    const track = make("span", "now-bar");
-    const fill = make("i");
-    fill.style.width = `${pct}%`;
-    track.append(fill);
-    wrap.append(make("span", "now-vital-lbl", label), track, make("span", "now-vital-num", `${pct}%`));
-    return wrap;
-  }
-
-  function drawNowCard() {
-    const card = at("now-card");
-    if (!card) return;
-    const lane = show?.shown && show.lanes?.find((one) => one.id === show.shown);
-    if (!lane) {
-      card.hidden = true;
-      card.textContent = "";
-      return;
-    }
-    card.dataset.class = lane.class ? lane.class.toLowerCase().replace(/[^a-z]/g, "") : "";
-    card.dataset.dead = lane.dead ? "1" : "0";
-    card.dataset.combat = lane.combat ? "1" : "0";
-
-    const header = make("div", "now-head");
-    const identity = make("div", "now-id");
-    identity.append(make("span", "now-lane", lane.id), make("strong", "now-name", lane.name));
-    const showXp = lane.xpHour !== null && (lane.xpHour > 0 || (lane.level ?? 0) > 1);
-    const meta = [
-      lane.level ? `L${lane.level}${lane.class ? ` ${lane.class}` : ""}` : lane.class || null,
-      lane.zone,
-      Number.isFinite(lane.xpShare) && lane.xpShare > 0 ? `${Math.round(lane.xpShare * 100)}% XP` : null,
-      showXp ? `${short(lane.xpHour)} XP/h` : null,
-      lane.copperHour !== null && lane.copperHour !== 0 ? `${coins(lane.copperHour)}/h` : null,
-      lane.nextLevel ? `next ${lane.nextLevel}` : null,
-    ].filter(Boolean);
-    if (meta.length) identity.append(make("span", "now-meta", meta.join(" · ")));
-    header.append(identity);
-
-    const vitals = make("div", "now-vitals");
-    const usesMana = !["warrior", "rogue"].includes(card.dataset.class);
-    if (lane.dead) {
-      vitals.append(make("span", "now-badge dead", "Ghost / Dead"));
-    } else if (Number.isFinite(lane.hp)) {
-      vitals.append(vitalBar("hp", "HP", lane.hp));
-      if (usesMana && Number.isFinite(lane.mana) && lane.mana >= 0) vitals.append(vitalBar("mana", "MP", lane.mana));
-    }
-    if (lane.target) {
-      const target = make("span", "now-target");
-      target.append(make("i"), document.createTextNode(lane.target));
-      vitals.append(target);
-    }
-    if (vitals.childNodes.length) header.append(vitals);
-
-    const genericNow = lane.now && lane.headline && /^win this fight$/i.test(lane.now);
-    const primaryNow = genericNow ? lane.headline : (lane.now || lane.headline || null);
-    const secondaryHeadline = !genericNow && lane.headline && lane.now && lane.headline.toLowerCase() !== lane.now.toLowerCase() ? lane.headline : null;
-    const whereTravel = [lane.where, lane.how].filter(Boolean).join(" · ") || null;
-    const logSummary = [lane.quests, lane.objectives].filter(Boolean).join(" · ") || null;
-
-    const rowsData = [
-      ["Now", primaryNow, true],
-      ["Doing", secondaryHeadline, false],
-      ["Next", lane.next, false],
-      ["Quest", lane.quest, false],
-      ["Route", lane.route, false],
-      ["Where", whereTravel, false],
-      ["Log", logSummary, false],
-    ].filter(([, value]) => value);
-
-    const frag = document.createDocumentFragment();
-    frag.append(header);
-    if (rowsData.length) {
-      const grid = make("dl", "now-grid");
-      for (const [label, value, primary] of rowsData) {
-        const item = make("div", primary ? "now-item primary" : "now-item");
-        item.append(make("dt", "", label), make("dd", "", value));
-        grid.append(item);
-      }
-      frag.append(grid);
-    }
-    card.replaceChildren(frag);
-    card.hidden = false;
-  }
-
   function laneFacts(lane) {
     if (lane.away) return [lane.level && `L${lane.level}`, lane.away].filter(Boolean).join(" · ");
     const showXp = lane.xpHour !== null && (lane.xpHour > 0 || (lane.level ?? 0) > 1);
@@ -198,7 +112,6 @@
       // Moving a row that is where it belongs would take the focus from its button.
       if (at("cast").children[place] !== node) at("cast").insertBefore(node, at("cast").children[place] ?? null);
     });
-    drawNowCard();
     tell();
   }
 

@@ -19,7 +19,14 @@ viewer -- https -- Caddy -- this server -- https -- bridge.mjs on the PC -- pipe
 5. A page that is hidden for 45 seconds stops by itself and goes on when it is looked at again. A small
    picture-in-picture window counts as looking.
 
+6. A page that is open while the site changes loads itself anew within five seconds, and keeps the filled window and the open
+   chat. It waits while somebody has words in a field, or watches in full screen or in the small window. `state` names the
+   build, a sum over every file of the page, so a restart alone reloads nobody.
+
 There is one quality: a viewer needs about 10 Mbit/s and gets about 3.6 GB an hour.
+
+What the character on screen does, its health, quest and next level stand in the picture itself, in the bar across its top.
+The action-cam draws it (`src/topbar.rs` there), so the television and the clips have it too.
 
 ## Votes
 

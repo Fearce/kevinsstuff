@@ -69,6 +69,26 @@
     show("starting");
   }
 
+  /** The page was changed on the server since this one was loaded. */
+  const BUILD = document.querySelector('meta[name="build"]').content;
+  let renewed = null;
+  try { renewed = sessionStorage.getItem("renewed-for"); } catch { /* a private window forgets */ }
+
+  /** Loads the new page by itself, but takes nobody out of the middle of something. */
+  function renew(build) {
+    // Once for each build: a page that comes out of some cache must not go round in circles.
+    if (!build || build === BUILD || build === renewed) return false;
+    const writing = [...document.querySelectorAll("#line, #words")].some((field) => field.value.trim() !== "") || document.activeElement?.id === "who";
+    if (writing || document.fullscreenElement || document.pictureInPictureElement || video.webkitDisplayingFullscreen) return false;
+    try {
+      sessionStorage.setItem("renewed-for", build);
+      if (body.classList.contains("filled")) sessionStorage.setItem("filled", "1");
+    } catch { return false; }
+    watching = false;
+    location.reload();
+    return true;
+  }
+
   async function ask() {
     clearTimeout(timer);
     if (!watching) return;
@@ -77,7 +97,7 @@
       const answer = await fetch(`state?tab=${tab}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
       if (answer.status === 401) { location.reload(); return; }
       const state = await answer.json();
-      if (!watching) return;
+      if (!watching || renew(state.build)) return;
       phase = slowOr(state.phase);
       at("viewers").hidden = false;
       at("viewers").textContent = state.viewers === 1 ? "1 watching" : `${state.viewers} watching`;
@@ -172,5 +192,9 @@
     at("window").addEventListener("click", () => (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => {}));
   }
   window.camSide.restore();
+  try {
+    if (sessionStorage.getItem("filled")) fill(true);
+    sessionStorage.removeItem("filled");
+  } catch { /* a private window forgets */ }
   ask();
 })();

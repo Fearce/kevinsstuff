@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,12 +109,13 @@ test("the PC is asked for a picture when the first viewer comes, and told to sto
   assert.deepEqual(await (await upload("wanted?known=0", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   const waiting = upload("wanted?known=0", undefined, "GET");
   await new Promise((done) => setTimeout(done, 30));
-  assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { phase: "starting", viewers: 1, show: null, votes: {}, mine: null, comments: 0, chat: 0 });
+  const { build } = await (await get(`/state?tab=${TAB}`, { headers })).json();
+  assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { build, phase: "starting", viewers: 1, show: null, votes: {}, mine: null, comments: 0, chat: 0 });
   assert.deepEqual(await (await waiting).json(), { wanted: true, viewers: 1, votes: [], comments: 0 }, "at once, not after the wait");
   await putOnAir();
   await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: "x", zone: "Winterspring", xpShare: 0.42, hp: 90, mana: 55, dead: false, target: "Yeti (56)", route: "Winterspring 55-58", now: "Killing yetis", next: "Turn in", quest: "Are We There, Yeti?", crownSource: "crown", secret: 1 }, { id: "<b>", name: "no lane" }] } }));
   assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(),
-    { phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null, zone: "Winterspring", xpShare: 0.42, hp: 90, mana: 55, dead: false, target: "Yeti (56)", route: "Winterspring 55-58", now: "Killing yetis", next: "Turn in", quest: "Are We There, Yeti?", where: null, how: null, nextLevel: null, quests: null, objectives: null, crownSource: "crown" }] }, votes: {}, mine: null, comments: 0, chat: 0 });
+    { build, phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null }] }, votes: {}, mine: null, comments: 0, chat: 0 });
   clock += 31_000;
   assert.deepEqual(await (await upload("wanted?known=1", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   assert.equal((await get("/live/0.m4s", { headers })).status, 404, "nothing is kept");
@@ -470,7 +471,7 @@ test("static assets negotiate br/gzip compression, cache hls.js, and honor encod
   assert.equal(notMod.status, 304);
 });
 
-test("optional richer lane fields (class, combat, headline) pass through cleanShow when present", async () => {
+test("class, race and combat of a lane reach the page, and its other figures stay with the picture", async () => {
   const headers = { cookie: cookieFrom(await signIn(PASSWORD)) };
   await upload("status", JSON.stringify({
     show: {
@@ -484,5 +485,27 @@ test("optional richer lane fields (class, combat, headline) pass through cleanSh
   const icons = await get("/assets/faces.webp", { headers });
   assert.deepEqual([icons.status, icons.headers.get("content-type")], [200, "image/webp"]);
   assert.equal(state.show.lanes[0].combat, true);
-  assert.equal(state.show.lanes[0].headline, "Fighting Razormane Warfrenzy");
+  assert.deepEqual(Object.keys(state.show.lanes[0]), ["id", "name", "level", "xpHour", "copperHour", "class", "race", "combat"]);
+});
+
+test("an open page learns that the site changed, and a restart alone changes nothing", async () => {
+  const headers = { cookie: cookieFrom(await signIn(PASSWORD)) };
+  const buildAt = async (publicDir) => {
+    const other = createCamServer({ gate: gateOf(passwordHash), isPc: () => false, publicDir, now });
+    await new Promise((done) => other.listen(0, "127.0.0.1", done));
+    const root = `http://127.0.0.1:${other.address().port}/actioncam`;
+    const { build } = await (await fetch(`${root}/state?tab=${TAB}`, { headers })).json();
+    const page = await (await fetch(`${root}/`, { headers })).text();
+    other.close();
+    other.closeAllConnections();
+    assert.match(build, /^[\w-]{16}$/);
+    assert.ok(page.includes(`<meta name="build" content="${build}">`), "the page knows which one it is");
+    return build;
+  };
+  const site = fileURLToPath(new URL("../public", import.meta.url));
+  const changed = join(folder, "site");
+  cpSync(site, changed, { recursive: true });
+  assert.equal(await buildAt(changed), await buildAt(site));
+  appendFileSync(join(changed, "cam.css"), "\n/* new */\n");
+  assert.notEqual(await buildAt(changed), await buildAt(site));
 });

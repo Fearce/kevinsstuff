@@ -98,6 +98,13 @@ function loadFiles(folder) {
 
 const cookieOf = (req) => (req.headers.cookie ?? "").split(/;\s*/).find((pair) => pair.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
+/** Changes with every file a browser gets, and with nothing else: an open page then loads itself anew. */
+function buildOf(files) {
+  const sum = createHash("sha256");
+  for (const name of [...files.keys()].sort()) sum.update(`${name} ${files.get(name).hash}\n`);
+  return sum.digest("base64url").slice(0, 16);
+}
+
 /** The page of one video. */
 const VIDEO_PAGE = /^(?:clips|montages)\/[1-9]\d{0,5}$/;
 
@@ -122,27 +129,10 @@ function cleanShow(show) {
       level: number(lane.level),
       xpHour: number(lane.xpHour),
       copperHour: number(lane.copperHour),
-      zone: text(lane.zone, 60),
-      xpShare: number(lane.xpShare),
-      hp: number(lane.hp),
-      mana: number(lane.mana),
-      dead: Boolean(lane.dead),
-      target: text(lane.target, 80),
-      route: text(lane.route, 100),
-      now: text(lane.now, 160),
-      next: text(lane.next, 140),
-      quest: text(lane.quest, 100),
-      where: text(lane.where, 100),
-      how: text(lane.how, 80),
-      nextLevel: text(lane.nextLevel, 40),
-      quests: text(lane.quests, 40),
-      objectives: text(lane.objectives, 40),
-      crownSource: lane.crownSource === "crown" ? "crown" : lane.crownSource === "status" ? "status" : null,
       // Optional richer fields from newer broadcasts; omitted when absent for wire compatibility.
       ...(text(lane.class, 24) && { class: text(lane.class, 24) }),
       ...(text(lane.race, 24) && { race: text(lane.race, 24) }),
       ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
-      ...(text(lane.headline, 140) && { headline: text(lane.headline, 140) }),
       // A lane that is let in, but has nothing to show now, and why.
       ...(text(lane.away) && { away: text(lane.away, 40) }),
     })),
@@ -155,6 +145,8 @@ export function createCamServer({
   votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
 }) {
   const files = loadFiles(publicDir);
+  const build = buildOf(files);
+  const watchPage = files.get("watch.html").body.toString().replace("%build%", build);
   const loginPage = files.get("login.html").body.toString().replaceAll("%base%", base);
   const shelves = { montages, clips };
   const pc = { asking: 0, seen: -Infinity, show: null, shownAt: -Infinity };
@@ -381,7 +373,7 @@ export function createCamServer({
     if (!/^[\w-]{8,40}$/.test(tab)) throw new HttpError(400, "bad tab");
     if (query.get("leave") === "1") audience.left(tab);
     else audience.watching(tab);
-    json(res, 200, { phase: phase(), viewers: audience.count, show: showNow(), ...ballot(viewer), comments: comments.revision, chat: chat.last });
+    json(res, 200, { build, phase: phase(), viewers: audience.count, show: showNow(), ...ballot(viewer), comments: comments.revision, chat: chat.last });
   }
 
   async function route(req, res) {
@@ -398,7 +390,7 @@ export function createCamServer({
     if (req.method !== "GET" && req.method !== "HEAD" && !(posts && ["state", "vote", "comments", "chat"].includes(path))) throw new HttpError(405, "not allowed");
     if (path.startsWith("assets/")) return file(req, res, path.slice(7));
     const viewer = gate.viewer(cookieOf(req));
-    if (path === "") return viewer ? page(res, 200, files.get("watch.html").body) : askPassword(res, 200, "");
+    if (path === "") return viewer ? page(res, 200, watchPage) : askPassword(res, 200, "");
     if (!viewer && VIDEO_PAGE.test(path)) return askPassword(res, 401, "", path);
     if (!viewer) throw new HttpError(401, "password needed");
     if (path === "state") return state(res, url.searchParams, viewer);
