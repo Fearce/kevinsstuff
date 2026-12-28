@@ -95,11 +95,36 @@ const LANE = /^[A-Za-z0-9-]{1,12}$/;
 function cleanShow(show) {
   if (!show || !Array.isArray(show.lanes)) return null;
   const number = (value) => (Number.isFinite(value) ? value : null);
+  const text = (value, max = 140) => {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed ? trimmed.slice(0, max) : null;
+  };
   const isLane = (value) => typeof value === "string" && LANE.test(value);
   return {
     shown: isLane(show.shown) ? show.shown : null,
     lanes: show.lanes.filter((lane) => isLane(lane?.id)).slice(0, 12).map((lane) => ({
-      id: lane.id, name: String(lane.name ?? "").slice(0, 40), level: number(lane.level), xpHour: number(lane.xpHour), copperHour: number(lane.copperHour),
+      id: lane.id,
+      name: String(lane.name ?? "").slice(0, 40),
+      level: number(lane.level),
+      xpHour: number(lane.xpHour),
+      copperHour: number(lane.copperHour),
+      zone: text(lane.zone, 60),
+      xpShare: number(lane.xpShare),
+      hp: number(lane.hp),
+      mana: number(lane.mana),
+      dead: Boolean(lane.dead),
+      target: text(lane.target, 80),
+      route: text(lane.route, 100),
+      now: text(lane.now, 160),
+      next: text(lane.next, 140),
+      quest: text(lane.quest, 100),
+      where: text(lane.where, 100),
+      how: text(lane.how, 80),
+      nextLevel: text(lane.nextLevel, 40),
+      quests: text(lane.quests, 40),
+      objectives: text(lane.objectives, 40),
+      crownSource: lane.crownSource === "crown" ? "crown" : lane.crownSource === "status" ? "status" : null,
     })),
   };
 }

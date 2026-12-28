@@ -42,6 +42,63 @@
     if (node.textContent !== text) node.textContent = text;
   }
 
+  function drawNowCard() {
+    const card = at("now-card");
+    if (!card) return;
+    const lane = show?.shown && show.lanes?.find((one) => one.id === show.shown);
+    if (!lane) {
+      card.hidden = true;
+      card.textContent = "";
+      return;
+    }
+    const header = make("div", "now-head");
+    const identity = make("div", "now-id");
+    identity.append(make("strong", "now-name", lane.name));
+    const meta = [
+      lane.level && `lvl ${lane.level}`,
+      lane.zone,
+      Number.isFinite(lane.xpShare) && lane.xpShare > 0 ? `${Math.round(lane.xpShare * 100)}% XP` : null,
+      lane.xpHour !== null ? `${short(lane.xpHour)} XP/h` : null,
+      lane.nextLevel ? `next ${lane.nextLevel}` : null,
+    ].filter(Boolean);
+    if (meta.length) identity.append(make("span", "now-meta", meta.join(" · ")));
+    header.append(identity);
+
+    const vitals = make("div", "now-vitals");
+    if (lane.dead) {
+      vitals.append(make("span", "now-badge dead", "Ghost / Dead"));
+    } else if (Number.isFinite(lane.hp)) {
+      vitals.append(make("span", "now-badge hp", `HP ${Math.round(lane.hp)}%`));
+      if (Number.isFinite(lane.mana) && lane.mana >= 0) vitals.append(make("span", "now-badge mana", `MP ${Math.round(lane.mana)}%`));
+    }
+    if (lane.target) vitals.append(make("span", "now-target", `Target: ${lane.target}`));
+    if (vitals.childNodes.length) header.append(vitals);
+
+    const rowsData = [
+      ["Route", lane.route],
+      ["Now", lane.now],
+      ["Next", lane.next],
+      ["Quest", lane.quest],
+      ["Where", lane.where],
+      ["Travel", lane.how],
+      ["Log", [lane.quests, lane.objectives].filter(Boolean).join(" · ") || null],
+    ].filter(([, value]) => value);
+
+    const frag = document.createDocumentFragment();
+    frag.append(header);
+    if (rowsData.length) {
+      const grid = make("dl", "now-grid");
+      for (const [label, value] of rowsData) {
+        const item = make("div", "now-item");
+        item.append(make("dt", "", label), make("dd", "", value));
+        grid.append(item);
+      }
+      frag.append(grid);
+    }
+    card.replaceChildren(frag);
+    card.hidden = false;
+  }
+
   function draw() {
     const lanes = show?.lanes ?? [];
     for (const [id, { node }] of rows) if (!lanes.some((lane) => lane.id === id)) { node.remove(); rows.delete(id); }
@@ -61,6 +118,7 @@
       // Moving a row that is where it belongs would take the focus from its button.
       if (at("cast").children[place] !== node) at("cast").insertBefore(node, at("cast").children[place] ?? null);
     });
+    drawNowCard();
     tell();
   }
 

@@ -112,9 +112,9 @@ test("the PC is asked for a picture when the first viewer comes, and told to sto
   assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(), { phase: "starting", viewers: 1, show: null, votes: {}, mine: null, comments: 0, chat: 0 });
   assert.deepEqual(await (await waiting).json(), { wanted: true, viewers: 1, votes: [], comments: 0 }, "at once, not after the wait");
   await putOnAir();
-  await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: "x", secret: 1 }, { id: "<b>", name: "no lane" }] } }));
+  await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: "x", zone: "Winterspring", xpShare: 0.42, hp: 90, mana: 55, dead: false, target: "Yeti (56)", route: "Winterspring 55-58", now: "Killing yetis", next: "Turn in", quest: "Are We There, Yeti?", crownSource: "crown", secret: 1 }, { id: "<b>", name: "no lane" }] } }));
   assert.deepEqual(await (await get(`/state?tab=${TAB}`, { headers })).json(),
-    { phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null }] }, votes: {}, mine: null, comments: 0, chat: 0 });
+    { phase: "live", viewers: 1, show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 40, xpHour: 25_000, copperHour: null, zone: "Winterspring", xpShare: 0.42, hp: 90, mana: 55, dead: false, target: "Yeti (56)", route: "Winterspring 55-58", now: "Killing yetis", next: "Turn in", quest: "Are We There, Yeti?", where: null, how: null, nextLevel: null, quests: null, objectives: null, crownSource: "crown" }] }, votes: {}, mine: null, comments: 0, chat: 0 });
   clock += 31_000;
   assert.deepEqual(await (await upload("wanted?known=1", undefined, "GET")).json(), { wanted: false, viewers: 0, votes: [], comments: 0 });
   assert.equal((await get("/live/0.m4s", { headers })).status, 404, "nothing is kept");
