@@ -475,11 +475,14 @@ test("optional richer lane fields (class, combat, headline) pass through cleanSh
   await upload("status", JSON.stringify({
     show: {
       shown: "E",
-      lanes: [{ id: "E", name: "Druid Enok", level: 23, class: "Druid", combat: true, headline: "Fighting Razormane Warfrenzy", now: "1 more item", next: "Hand in Weapons of Choice", quest: "Weapons of Choice (24)", route: "The Barrens (20-24)", xpHour: 14386, copperHour: 3904, hp: 78, mana: 100, crownSource: "crown" }],
+      lanes: [{ id: "E", name: "Druid Enok", level: 23, class: "Druid", race: "Night Elf", combat: true, headline: "Fighting Razormane Warfrenzy", now: "1 more item", next: "Hand in Weapons of Choice", quest: "Weapons of Choice (24)", route: "The Barrens (20-24)", xpHour: 14386, copperHour: 3904, hp: 78, mana: 100, crownSource: "crown" }],
     },
   }));
   const state = await (await get(`/state?tab=${TAB}`, { headers })).json();
   assert.equal(state.show.lanes[0].class, "Druid");
+  assert.equal(state.show.lanes[0].race, "Night Elf");
+  const icons = await get("/assets/faces.webp", { headers });
+  assert.deepEqual([icons.status, icons.headers.get("content-type")], [200, "image/webp"]);
   assert.equal(state.show.lanes[0].combat, true);
   assert.equal(state.show.lanes[0].headline, "Fighting Razormane Warfrenzy");
 });

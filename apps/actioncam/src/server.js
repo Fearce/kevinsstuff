@@ -34,7 +34,7 @@ const HEADERS = {
 };
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-  ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
 };
 
 class HttpError extends Error {
@@ -140,6 +140,7 @@ function cleanShow(show) {
       crownSource: lane.crownSource === "crown" ? "crown" : lane.crownSource === "status" ? "status" : null,
       // Optional richer fields from newer broadcasts; omitted when absent for wire compatibility.
       ...(text(lane.class, 24) && { class: text(lane.class, 24) }),
+      ...(text(lane.race, 24) && { race: text(lane.race, 24) }),
       ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
       ...(text(lane.headline, 140) && { headline: text(lane.headline, 140) }),
       // A lane that is let in, but has nothing to show now, and why.
@@ -182,7 +183,7 @@ export function createCamServer({
     const encoding = found.br && /\bbr\b/i.test(accept) ? "br" : found.gzip && /\bgzip\b/i.test(accept) ? "gzip" : null;
     const body = encoding === "br" ? found.br : encoding === "gzip" ? found.gzip : found.body;
     const tag = encoding ? `"${found.hash}-${encoding}"` : found.tag;
-    const immutable = name.startsWith("fonts/") || name === "hls.light.min.js" || name === "icon.svg";
+    const immutable = name.startsWith("fonts/") || name === "hls.light.min.js" || name === "icon.svg" || name === "faces.webp";
     const headers = {
       "Content-Type": found.type,
       ETag: tag,

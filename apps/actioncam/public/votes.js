@@ -16,6 +16,28 @@
     return all >= 10_000 ? `${sign}${Math.floor(all / 10_000)}g ${Math.floor(all / 100) % 100}s` : all >= 100 ? `${sign}${Math.floor(all / 100)}s` : `${sign}${all}c`;
   }
 
+  /** The icons in `faces.webp`, in their order from the left. */
+  const FACES = ["warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid",
+    "human", "dwarf", "nightelf", "gnome", "draenei", "orc", "undead", "tauren", "troll", "bloodelf", "skyborne"];
+  const plain = (word) => (word ?? "").toLowerCase().replace(/[^a-z]/g, "");
+
+  /** Race or class as its icon; the word is its tooltip and what a screen reader says. Unknown means no icon. */
+  function face(node, word) {
+    const place = FACES.indexOf(plain(word));
+    node.hidden = place < 0;
+    if (place < 0 || node.title === word) return;
+    node.title = word;
+    node.setAttribute("aria-label", word);
+    node.style.setProperty("--place", place);
+  }
+
+  function emptyFace() {
+    const node = make("span", "face");
+    node.setAttribute("role", "img");
+    node.hidden = true;
+    return node;
+  }
+
   const rows = new Map();
   let show = null;
   let votes = {};
@@ -37,10 +59,16 @@
     const fight = make("span", "combat-dot");
     fight.title = "In combat";
     fight.setAttribute("aria-label", "In combat");
-    who.append(name, make("span", "lane", id), fight, live);
-    words.append(who, facts);
-    node.append(words, button);
-    return { node, name, facts, button, fight };
+    who.append(name, make("span", "lane", id), fight);
+    const under = make("div", "under");
+    under.append(live, facts);
+    words.append(who, under);
+    const race = emptyFace();
+    const cls = emptyFace();
+    const faces = make("span", "faces");
+    faces.append(race, cls);
+    node.append(faces, words, button);
+    return { node, name, facts, button, fight, race, cls };
   }
 
   function set(node, text) {
@@ -149,11 +177,13 @@
     for (const [id, { node }] of rows) if (!lanes.some((lane) => lane.id === id)) { node.remove(); rows.delete(id); }
     lanes.forEach((lane, place) => {
       if (!rows.has(lane.id)) rows.set(lane.id, row(lane.id));
-      const { node, name, facts, button, fight } = rows.get(lane.id);
+      const { node, name, facts, button, fight, race, cls } = rows.get(lane.id);
       const on = show.shown === lane.id;
       const own = mine?.lane === lane.id;
       const count = votes[lane.id] ?? 0;
       set(name, lane.name);
+      face(race, lane.race);
+      face(cls, lane.class);
       node.dataset.class = lane.class ? lane.class.toLowerCase().replace(/[^a-z]/g, "") : "";
       node.classList.toggle("away", Boolean(lane.away));
       node.classList.toggle("in-combat", Boolean(lane.combat && !lane.away));
