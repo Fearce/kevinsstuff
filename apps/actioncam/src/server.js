@@ -4,6 +4,7 @@ import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { isIP } from "node:net";
 import { extname, join, relative, sep } from "node:path";
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import { Audience } from "./audience.js";
 import { Chat } from "./chat.js";
 import { Comments } from "./comments.js";
@@ -70,14 +71,26 @@ function readBody(req, limit) {
   });
 }
 
+const COMPRESSIBLE = new Set([".html", ".css", ".js", ".svg", ".txt"]);
+
+function compressAsset(body, ext) {
+  if (!COMPRESSIBLE.has(ext) || body.length < 256) return { br: null, gzip: null };
+  const br = brotliCompressSync(body, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 } });
+  const gzip = gzipSync(body, { level: 6 });
+  return { br: br.length < body.length ? br : null, gzip: gzip.length < body.length ? gzip : null };
+}
+
 function loadFiles(folder) {
   const files = new Map();
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
     const body = readFileSync(path);
+    const ext = extname(entry.name);
+    const hash = createHash("sha256").update(body).digest("base64url").slice(0, 16);
+    const { br, gzip } = compressAsset(body, ext);
     files.set(relative(folder, path).split(sep).join("/"), {
-      body, type: TYPES[extname(entry.name)] ?? "application/octet-stream", tag: `"${createHash("sha256").update(body).digest("base64url").slice(0, 16)}"`,
+      body, br, gzip, type: TYPES[ext] ?? "application/octet-stream", hash, tag: `"${hash}"`,
     });
   }
   return files;
@@ -125,6 +138,10 @@ function cleanShow(show) {
       quests: text(lane.quests, 40),
       objectives: text(lane.objectives, 40),
       crownSource: lane.crownSource === "crown" ? "crown" : lane.crownSource === "status" ? "status" : null,
+      // Optional richer fields from newer broadcasts; omitted when absent for wire compatibility.
+      ...(text(lane.class, 24) && { class: text(lane.class, 24) }),
+      ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
+      ...(text(lane.headline, 140) && { headline: text(lane.headline, 140) }),
       // A lane that is let in, but has nothing to show now, and why.
       ...(text(lane.away) && { away: text(lane.away, 40) }),
     })),
@@ -161,13 +178,24 @@ export function createCamServer({
   function file(req, res, name) {
     const found = files.get(name);
     if (!found || extname(name) === ".html") throw new HttpError(404, "not found");
-    const headers = { "Content-Type": found.type, ETag: found.tag, "Cache-Control": name.startsWith("fonts/") ? "public, max-age=604800" : "no-cache" };
-    if (req.headers["if-none-match"] === found.tag) {
+    const accept = String(req.headers["accept-encoding"] ?? "");
+    const encoding = found.br && /\bbr\b/i.test(accept) ? "br" : found.gzip && /\bgzip\b/i.test(accept) ? "gzip" : null;
+    const body = encoding === "br" ? found.br : encoding === "gzip" ? found.gzip : found.body;
+    const tag = encoding ? `"${found.hash}-${encoding}"` : found.tag;
+    const immutable = name.startsWith("fonts/") || name === "hls.light.min.js" || name === "icon.svg";
+    const headers = {
+      "Content-Type": found.type,
+      ETag: tag,
+      "Cache-Control": immutable ? "public, max-age=604800" : "no-cache",
+      ...(found.br || found.gzip ? { Vary: "Accept-Encoding" } : {}),
+      ...(encoding ? { "Content-Encoding": encoding } : {}),
+    };
+    if (req.headers["if-none-match"] === tag) {
       res.writeHead(304, { ...HEADERS, ...headers });
       res.end();
       return;
     }
-    send(res, 200, found.body, headers);
+    send(res, 200, body, headers);
   }
 
   /** What the PC should know, in every answer it gets while it sends: a vote reaches the show within a second. */

@@ -446,3 +446,40 @@ test("pvp fight log requires auth, deduplicates, merges clip links, and survives
   const reopened = await new PvpLog({ file: join(folder, "pvp.json") }).open();
   assert.equal(reopened.list.length, 2);
 });
+
+test("static assets negotiate br/gzip compression, cache hls.js, and honor encoding-specific ETags", async () => {
+  const plain = await get("/assets/hls.light.min.js", { headers: { "accept-encoding": "identity" } });
+  assert.equal(plain.status, 200);
+  assert.equal(plain.headers.get("content-encoding"), null);
+  assert.equal(plain.headers.get("vary"), "Accept-Encoding");
+  assert.equal(plain.headers.get("cache-control"), "public, max-age=604800");
+  const plainLen = Number(plain.headers.get("content-length"));
+
+  const gz = await get("/assets/hls.light.min.js", { headers: { "accept-encoding": "gzip" } });
+  assert.equal(gz.status, 200);
+  assert.equal(gz.headers.get("content-encoding"), "gzip");
+  assert.ok(Number(gz.headers.get("content-length")) < plainLen / 2, "gzip shrinks hls.js by >2x");
+
+  const br = await get("/assets/hls.light.min.js", { headers: { "accept-encoding": "gzip, br" } });
+  assert.equal(br.status, 200);
+  assert.equal(br.headers.get("content-encoding"), "br");
+  assert.ok(Number(br.headers.get("content-length")) < Number(gz.headers.get("content-length")), "brotli beats gzip");
+  const etag = br.headers.get("etag");
+  assert.notEqual(etag, plain.headers.get("etag"));
+  const notMod = await get("/assets/hls.light.min.js", { headers: { "accept-encoding": "br", "if-none-match": etag } });
+  assert.equal(notMod.status, 304);
+});
+
+test("optional richer lane fields (class, combat, headline) pass through cleanShow when present", async () => {
+  const headers = { cookie: cookieFrom(await signIn(PASSWORD)) };
+  await upload("status", JSON.stringify({
+    show: {
+      shown: "E",
+      lanes: [{ id: "E", name: "Druid Enok", level: 23, class: "Druid", combat: true, headline: "Fighting Razormane Warfrenzy", now: "1 more item", next: "Hand in Weapons of Choice", quest: "Weapons of Choice (24)", route: "The Barrens (20-24)", xpHour: 14386, copperHour: 3904, hp: 78, mana: 100, crownSource: "crown" }],
+    },
+  }));
+  const state = await (await get(`/state?tab=${TAB}`, { headers })).json();
+  assert.equal(state.show.lanes[0].class, "Druid");
+  assert.equal(state.show.lanes[0].combat, true);
+  assert.equal(state.show.lanes[0].headline, "Fighting Razormane Warfrenzy");
+});

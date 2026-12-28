@@ -68,6 +68,7 @@
     keep.set("side-open", open ? "1" : "0");
     if (open) {
       if (!quiet) opener = from;
+      if (!docked.matches && !quiet) scrollTo(0, 0);
       choose(current);
       if (!quiet) focus();
     } else {

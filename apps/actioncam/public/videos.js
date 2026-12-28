@@ -156,22 +156,23 @@
     thead.append(hrow);
     const tbody = make("tbody");
     for (const fight of fitting.slice(0, pvpChosen.shown)) {
-      const row = make("tr");
-      row.append(make("td", "pvp-meta", stamp(fight.fought)));
+      const row = make("tr", `pvp-row ${fight.outcome}`);
+      const whenCell = make("td", "pvp-meta pvp-when", stamp(fight.fought));
+      row.append(whenCell);
       const who = make("td", "pvp-char");
       who.append(make("strong", "", fight.name));
       const meta = [fight.level ? `L${fight.level}` : "", fight.class, fight.lane ? `Lane ${fight.lane}` : ""].filter(Boolean).join(" · ");
       if (meta) who.append(make("span", "pvp-meta", ` ${meta}`));
       row.append(who);
-      const opp = make("td", "", fight.opponent);
+      const opp = make("td", "pvp-opp", fight.opponent);
       row.append(opp);
-      const badgeCell = make("td");
+      const badgeCell = make("td", "pvp-result");
       badgeCell.append(make("span", `pvp-badge ${fight.outcome}`, fight.outcome === "won" ? "Won" : "Lost"));
       row.append(badgeCell);
-      row.append(make("td", "pvp-meta", fight.zone || "—"));
-      const clipCell = make("td");
-      if (fight.clip) clipCell.append(link(`clips/${fight.clip}`, "Watch", "pvp-clip"));
-      else clipCell.append(make("span", "pvp-meta", "—"));
+      row.append(make("td", "pvp-meta pvp-zone", fight.zone || "—"));
+      const clipCell = make("td", "pvp-action");
+      if (fight.clip) clipCell.append(link(`clips/${fight.clip}`, "Watch clip", "pvp-clip"));
+      else clipCell.append(make("span", "pvp-meta pvp-none", "—"));
       row.append(clipCell);
       tbody.append(row);
     }

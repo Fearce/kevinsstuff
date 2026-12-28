@@ -30,16 +30,33 @@
     const button = make("button");
     button.type = "button";
     button.addEventListener("click", () => cast(mine?.lane === id ? null : id));
-    const words = make("div");
+    const words = make("div", "cast-info");
     const who = make("p", "who");
-    who.append(name, make("span", "lane", id), make("span", "now", "on now"));
+    const live = make("span", "now");
+    live.append(make("i"), document.createTextNode("Live"));
+    const fight = make("span", "combat-dot");
+    fight.title = "In combat";
+    fight.setAttribute("aria-label", "In combat");
+    who.append(name, make("span", "lane", id), fight, live);
     words.append(who, facts);
     node.append(words, button);
-    return { node, name, facts, button };
+    return { node, name, facts, button, fight };
   }
 
   function set(node, text) {
     if (node.textContent !== text) node.textContent = text;
+  }
+
+  function vitalBar(kind, label, value) {
+    const pct = Math.max(0, Math.min(100, Math.round(value)));
+    const state = kind === "hp" ? (pct <= 25 ? " crit" : pct <= 50 ? " low" : "") : "";
+    const wrap = make("span", `now-vital ${kind}${state}`);
+    const track = make("span", "now-bar");
+    const fill = make("i");
+    fill.style.width = `${pct}%`;
+    track.append(fill);
+    wrap.append(make("span", "now-vital-lbl", label), track, make("span", "now-vital-num", `${pct}%`));
+    return wrap;
   }
 
   function drawNowCard() {
@@ -51,14 +68,20 @@
       card.textContent = "";
       return;
     }
+    card.dataset.class = lane.class ? lane.class.toLowerCase().replace(/[^a-z]/g, "") : "";
+    card.dataset.dead = lane.dead ? "1" : "0";
+    card.dataset.combat = lane.combat ? "1" : "0";
+
     const header = make("div", "now-head");
     const identity = make("div", "now-id");
-    identity.append(make("strong", "now-name", lane.name));
+    identity.append(make("span", "now-lane", lane.id), make("strong", "now-name", lane.name));
+    const showXp = lane.xpHour !== null && (lane.xpHour > 0 || (lane.level ?? 0) > 1);
     const meta = [
-      lane.level && `lvl ${lane.level}`,
+      lane.level ? `L${lane.level}${lane.class ? ` ${lane.class}` : ""}` : lane.class || null,
       lane.zone,
       Number.isFinite(lane.xpShare) && lane.xpShare > 0 ? `${Math.round(lane.xpShare * 100)}% XP` : null,
-      lane.xpHour !== null ? `${short(lane.xpHour)} XP/h` : null,
+      showXp ? `${short(lane.xpHour)} XP/h` : null,
+      lane.copperHour !== null && lane.copperHour !== 0 ? `${coins(lane.copperHour)}/h` : null,
       lane.nextLevel ? `next ${lane.nextLevel}` : null,
     ].filter(Boolean);
     if (meta.length) identity.append(make("span", "now-meta", meta.join(" · ")));
@@ -68,28 +91,37 @@
     if (lane.dead) {
       vitals.append(make("span", "now-badge dead", "Ghost / Dead"));
     } else if (Number.isFinite(lane.hp)) {
-      vitals.append(make("span", "now-badge hp", `HP ${Math.round(lane.hp)}%`));
-      if (Number.isFinite(lane.mana) && lane.mana >= 0) vitals.append(make("span", "now-badge mana", `MP ${Math.round(lane.mana)}%`));
+      vitals.append(vitalBar("hp", "HP", lane.hp));
+      if (Number.isFinite(lane.mana) && lane.mana >= 0) vitals.append(vitalBar("mana", "MP", lane.mana));
     }
-    if (lane.target) vitals.append(make("span", "now-target", `Target: ${lane.target}`));
+    if (lane.target) {
+      const target = make("span", "now-target");
+      target.append(make("i"), document.createTextNode(lane.target));
+      vitals.append(target);
+    }
     if (vitals.childNodes.length) header.append(vitals);
 
+    const primaryNow = lane.now || lane.headline || null;
+    const secondaryHeadline = lane.headline && lane.now && lane.headline.toLowerCase() !== lane.now.toLowerCase() ? lane.headline : null;
+    const whereTravel = [lane.where, lane.how].filter(Boolean).join(" · ") || null;
+    const logSummary = [lane.quests, lane.objectives].filter(Boolean).join(" · ") || null;
+
     const rowsData = [
-      ["Route", lane.route],
-      ["Now", lane.now],
-      ["Next", lane.next],
-      ["Quest", lane.quest],
-      ["Where", lane.where],
-      ["Travel", lane.how],
-      ["Log", [lane.quests, lane.objectives].filter(Boolean).join(" · ") || null],
+      ["Now", primaryNow, true],
+      ["Doing", secondaryHeadline, false],
+      ["Next", lane.next, false],
+      ["Quest", lane.quest, false],
+      ["Route", lane.route, false],
+      ["Where", whereTravel, false],
+      ["Log", logSummary, false],
     ].filter(([, value]) => value);
 
     const frag = document.createDocumentFragment();
     frag.append(header);
     if (rowsData.length) {
       const grid = make("dl", "now-grid");
-      for (const [label, value] of rowsData) {
-        const item = make("div", "now-item");
+      for (const [label, value, primary] of rowsData) {
+        const item = make("div", primary ? "now-item primary" : "now-item");
         item.append(make("dt", "", label), make("dd", "", value));
         grid.append(item);
       }
@@ -99,20 +131,32 @@
     card.hidden = false;
   }
 
+  function laneFacts(lane) {
+    if (lane.away) return [lane.level && `L${lane.level}`, lane.away].filter(Boolean).join(" · ");
+    const showXp = lane.xpHour !== null && (lane.xpHour > 0 || (lane.level ?? 0) > 1);
+    return [
+      lane.level && `L${lane.level}`,
+      showXp && `${short(lane.xpHour)} XP/h`,
+      lane.copperHour !== null && `${coins(lane.copperHour)}/h`,
+    ].filter(Boolean).join(" · ");
+  }
+
   function draw() {
     const all = show?.lanes ?? [];
     const lanes = [...all.filter((lane) => !lane.away), ...all.filter((lane) => lane.away)];
     for (const [id, { node }] of rows) if (!lanes.some((lane) => lane.id === id)) { node.remove(); rows.delete(id); }
     lanes.forEach((lane, place) => {
       if (!rows.has(lane.id)) rows.set(lane.id, row(lane.id));
-      const { node, name, facts, button } = rows.get(lane.id);
+      const { node, name, facts, button, fight } = rows.get(lane.id);
       const on = show.shown === lane.id;
       const own = mine?.lane === lane.id;
       const count = votes[lane.id] ?? 0;
       set(name, lane.name);
       node.classList.toggle("away", Boolean(lane.away));
+      node.classList.toggle("in-combat", Boolean(lane.combat && !lane.away));
+      fight.hidden = !(lane.combat && !lane.away);
       button.hidden = Boolean(lane.away);
-      set(facts, lane.away ? [lane.level && `level ${lane.level}`, lane.away].filter(Boolean).join(" · ") : [lane.level && `level ${lane.level}`, lane.xpHour !== null && `${short(lane.xpHour)} XP/h`, lane.copperHour !== null && `${coins(lane.copperHour)}/h`].filter(Boolean).join(" · "));
+      set(facts, laneFacts(lane));
       node.classList.toggle("on", on);
       node.classList.toggle("own", own);
       set(button, count === 0 ? "Vote" : count === 1 ? "1 vote" : `${count} votes`);
