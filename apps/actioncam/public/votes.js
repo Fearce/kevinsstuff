@@ -88,11 +88,12 @@
     header.append(identity);
 
     const vitals = make("div", "now-vitals");
+    const usesMana = !["warrior", "rogue"].includes(card.dataset.class);
     if (lane.dead) {
       vitals.append(make("span", "now-badge dead", "Ghost / Dead"));
     } else if (Number.isFinite(lane.hp)) {
       vitals.append(vitalBar("hp", "HP", lane.hp));
-      if (Number.isFinite(lane.mana) && lane.mana >= 0) vitals.append(vitalBar("mana", "MP", lane.mana));
+      if (usesMana && Number.isFinite(lane.mana) && lane.mana >= 0) vitals.append(vitalBar("mana", "MP", lane.mana));
     }
     if (lane.target) {
       const target = make("span", "now-target");
@@ -152,6 +153,7 @@
       const own = mine?.lane === lane.id;
       const count = votes[lane.id] ?? 0;
       set(name, lane.name);
+      node.dataset.class = lane.class ? lane.class.toLowerCase().replace(/[^a-z]/g, "") : "";
       node.classList.toggle("away", Boolean(lane.away));
       node.classList.toggle("in-combat", Boolean(lane.combat && !lane.away));
       fight.hidden = !(lane.combat && !lane.away);

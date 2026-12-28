@@ -129,8 +129,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .now-vital.mana .now-vital-num { color: #8ad6f8; font-weight: 700; }
 .now-badge { padding: 2px 9px; border-radius: 5px; font-weight: 700; background: #1d222e; color: var(--bone); }
 .now-badge.dead { background: var(--blood); color: #fff; }
-.now-target { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; font-size: 18px; color: var(--gold); background: rgb(255 204 92 / .08); border: 1px solid rgb(255 204 92 / .22); border-radius: 5px; overflow-wrap: anywhere; }
-.now-target i { width: 6px; height: 6px; border-radius: 50%; background: var(--blood); flex: none; }
+.now-target { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; font-size: 18px; color: var(--bone); background: rgb(255 255 255 / .05); border: 1px solid var(--line-hi); border-radius: 5px; overflow-wrap: anywhere; }
+.now-target i { width: 6px; height: 6px; border-radius: 50%; background: var(--ash); flex: none; }
+.now-card[data-combat="1"] .now-target { color: var(--gold); background: rgb(255 204 92 / .08); border-color: rgb(255 204 92 / .24); }
+.now-card[data-combat="1"] .now-target i { background: var(--blood); }
 
 .now-grid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .now-item { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -144,12 +146,12 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 8px; padding: 10px 0 0; list-style: none; }
 .cast li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 7px 10px 7px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; transition: border-color .15s, background .15s; }
 .cast li:not(.away):hover { border-color: var(--line-hi); background: var(--panel-hi); }
-.cast li::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: rgb(255 255 255 / .14); transition: background .25s; }
+.cast li::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--cls, rgb(255 255 255 / .16)); opacity: .78; transition: background .25s, opacity .25s; }
 .cast li.on { background: linear-gradient(90deg, rgb(224 72 63 / .11), var(--panel) 55%); border-color: rgb(224 72 63 / .34); }
-.cast li.on::before { background: var(--blood); }
+.cast li.on::before { background: var(--blood); opacity: 1; }
 .cast li.own { border-color: rgb(255 204 92 / .42); }
 .cast li.away { background: rgb(16 19 26 / .52); border-color: rgb(255 255 255 / .05); }
-.cast li.away::before { background: rgb(255 255 255 / .06); }
+.cast li.away::before { background: rgb(255 255 255 / .08); opacity: 1; }
 .cast-info { min-width: 0; flex: 1; }
 .cast .who { display: flex; align-items: center; gap: 6px; line-height: 1.15; }
 .cast strong, .cast .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
