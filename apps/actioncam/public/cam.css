@@ -196,6 +196,20 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .next progress::-webkit-progress-value { background: var(--gold); }
 .next progress::-moz-progress-bar { background: var(--gold); }
 
+/* PvP fight log */
+.pvp-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.pvp-wrap { margin-top: 16px; overflow-x: auto; }
+.pvp-table { width: 100%; border-collapse: collapse; font-size: 20px; }
+.pvp-table th { padding: 8px 12px 8px 0; text-align: left; font-size: 17px; font-weight: 500; color: var(--ash); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pvp-table td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.pvp-table td.pvp-char strong { display: inline; font-size: 21px; }
+.pvp-table td.pvp-meta { color: var(--ash); font-size: 18px; }
+.pvp-badge { display: inline-block; padding: 1px 9px 2px; border-radius: 3px; font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.pvp-badge.won { color: #0a0c11; background: var(--gold); }
+.pvp-badge.lost { color: #fff; background: var(--blood); }
+.pvp-clip { color: var(--gold); text-decoration: none; }
+.pvp-clip:hover { text-decoration: underline; }
+
 /* One montage or clip */
 .reel header > a { margin-left: auto; text-decoration: none; }
 .fights { margin: 14px 0 0; padding: 0; list-style: none; }

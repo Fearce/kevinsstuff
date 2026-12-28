@@ -5,6 +5,7 @@ import { Chat } from "./chat.js";
 import { Comments } from "./comments.js";
 import { Gate, tokenCheck } from "./gate.js";
 import { Clips, Montages } from "./montages.js";
+import { PvpLog } from "./pvp.js";
 import { createCamServer } from "./server.js";
 
 const { env } = process;
@@ -18,10 +19,12 @@ const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR
 const kept = (name) => (env.MONTAGES_DIR ? join(env.MONTAGES_DIR, name) : null);
 const comments = await new Comments({ file: kept("comments.json") }).open();
 const chat = await new Chat({ file: kept("chat.json"), log: (error) => console.error(error) }).open();
+const pvp = await new PvpLog({ file: kept("pvp.json") }).open();
 
 const server = createCamServer({
   montages,
   clips,
+  pvp,
   comments,
   chat,
   gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),

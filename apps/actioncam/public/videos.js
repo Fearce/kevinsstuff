@@ -114,6 +114,79 @@
     section.hidden = clips.length === 0;
   }
 
+  const PVP_PAGE = 25;
+  const pvpChosen = { name: "", outcome: "", shown: PVP_PAGE };
+  const stamp = (ms) => new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  function pvpShelf(section, fights) {
+    if (!section) return;
+    const newest = [...fights].sort((a, b) => b.fought - a.fought || b.id.localeCompare(a.id));
+    const names = [...new Set(newest.map((fight) => fight.name))].sort();
+    if (!names.includes(pvpChosen.name)) pvpChosen.name = "";
+    const fitting = newest.filter((fight) => (!pvpChosen.name || fight.name === pvpChosen.name) && (!pvpChosen.outcome || fight.outcome === pvpChosen.outcome));
+    const again = () => pvpShelf(section, fights);
+    const head = make("div", "head");
+    head.append(make("h2", "", "PvP fight log"));
+    const filters = make("div", "pvp-filters");
+    if (names.length > 1) {
+      const select = make("select");
+      select.id = "pvp-whose";
+      select.setAttribute("aria-label", "Filter PvP log by character");
+      select.append(new Option("All characters", ""), ...names.map((name) => new Option(name, name, false, name === pvpChosen.name)));
+      select.addEventListener("change", () => { Object.assign(pvpChosen, { name: select.value, shown: PVP_PAGE }); again(); at("pvp-whose").focus(); });
+      filters.append(select);
+    }
+    const resSelect = make("select");
+    resSelect.id = "pvp-outcome";
+    resSelect.setAttribute("aria-label", "Filter PvP log by result");
+    resSelect.append(
+      new Option("All results", "", false, pvpChosen.outcome === ""),
+      new Option("Wins", "won", false, pvpChosen.outcome === "won"),
+      new Option("Losses", "lost", false, pvpChosen.outcome === "lost"),
+    );
+    resSelect.addEventListener("change", () => { Object.assign(pvpChosen, { outcome: resSelect.value, shown: PVP_PAGE }); again(); at("pvp-outcome").focus(); });
+    filters.append(resSelect);
+    head.append(filters);
+
+    const wrap = make("div", "pvp-wrap");
+    const table = make("table", "pvp-table");
+    const thead = make("thead");
+    const hrow = make("tr");
+    for (const col of ["When", "Character", "Opponent", "Result", "Zone", "Clip"]) hrow.append(make("th", "", col));
+    thead.append(hrow);
+    const tbody = make("tbody");
+    for (const fight of fitting.slice(0, pvpChosen.shown)) {
+      const row = make("tr");
+      row.append(make("td", "pvp-meta", stamp(fight.fought)));
+      const who = make("td", "pvp-char");
+      who.append(make("strong", "", fight.name));
+      const meta = [fight.level ? `L${fight.level}` : "", fight.class, fight.lane ? `Lane ${fight.lane}` : ""].filter(Boolean).join(" · ");
+      if (meta) who.append(make("span", "pvp-meta", ` ${meta}`));
+      row.append(who);
+      const opp = make("td", "", fight.opponent);
+      row.append(opp);
+      const badgeCell = make("td");
+      badgeCell.append(make("span", `pvp-badge ${fight.outcome}`, fight.outcome === "won" ? "Won" : "Lost"));
+      row.append(badgeCell);
+      row.append(make("td", "pvp-meta", fight.zone || "—"));
+      const clipCell = make("td");
+      if (fight.clip) clipCell.append(link(`clips/${fight.clip}`, "Watch", "pvp-clip"));
+      else clipCell.append(make("span", "pvp-meta", "—"));
+      row.append(clipCell);
+      tbody.append(row);
+    }
+    table.append(thead, tbody);
+    wrap.append(table);
+    section.replaceChildren(head, wrap);
+    if (fitting.length > pvpChosen.shown) {
+      const more = make("button", "more", `Show more (${fitting.length - pvpChosen.shown})`);
+      more.type = "button";
+      more.addEventListener("click", () => { pvpChosen.shown += PVP_PAGE; again(); });
+      section.append(more);
+    }
+    section.hidden = fights.length === 0;
+  }
+
   let drawn = "";
   async function shelves() {
     const all = await load("");
@@ -121,6 +194,21 @@
     drawn = JSON.stringify(all);
     montageShelf(at("montages"), all);
     clipShelf(at("clips"), all.clips);
+  }
+
+  let pvpDrawn = "";
+  async function loadPvp() {
+    const section = at("pvp");
+    if (!section) return;
+    const answer = await fetch("pvp.json", { cache: "no-store" });
+    if (answer.status === 401) { location.href = "./"; return; }
+    if (!answer.ok) return;
+    const data = await answer.json();
+    const fights = Array.isArray(data?.fights) ? data.fights : [];
+    const snap = JSON.stringify(fights);
+    if (snap === pvpDrawn) return;
+    pvpDrawn = snap;
+    pvpShelf(section, fights);
   }
 
   /** Sends the link to the phone's share sheet, or copies it. */
@@ -218,6 +306,11 @@
     const again = () => shelves().catch(() => {});
     again();
     setInterval(() => { if (!document.hidden) again(); }, 5 * 60_000);
+  }
+  if (at("pvp")) {
+    const refreshPvp = () => loadPvp().catch(() => {});
+    refreshPvp();
+    setInterval(() => { if (!document.hidden) refreshPvp(); }, 30_000);
   }
   if (at("film")) reel(at("film")).catch(() => {});
 })();

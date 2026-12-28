@@ -106,7 +106,7 @@ function cleanShow(show) {
 
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
-  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null,
+  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null, pvp = null,
   votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
 }) {
   const files = loadFiles(publicDir);
@@ -238,6 +238,10 @@ export function createCamServer({
       await montages?.setFootage(await readJson(req, MAX_STATUS));
       return json(res, 200, {});
     }
+    if (path === "pvp") {
+      const added = pvp ? await pvp.add(await readJson(req, MAX_ABOUT)) : 0;
+      return json(res, 200, { added, count: pvp?.list.length ?? 0 });
+    }
     if (path === "status") {
       const status = await readJson(req, MAX_STATUS);
       pc.show = cleanShow(status?.show);
@@ -347,6 +351,7 @@ export function createCamServer({
     if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
     if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], clips: clips?.list ?? [], footage: montages?.footage ?? null });
+    if (path === "pvp.json") return json(res, 200, { fights: pvp?.list ?? [] });
     if (path.startsWith("montages/")) return video(req, res, "montages", path.slice(9));
     if (path.startsWith("clips/")) return video(req, res, "clips", path.slice(6));
     throw new HttpError(404, "not found");
