@@ -317,6 +317,14 @@ test("one vote a browser: it moves, is taken back, and ends by itself", async ()
   assert.deepEqual((await (await showOf("A", "B")).json()).votes, []);
 });
 
+test("a lane that is not playing stays in the list, without a vote", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Hero A", level: 5 }, { id: "F-1", name: "Lane F-1", level: 0, away: "offline" }] } }));
+  const { show } = await (await get("/state?tab=12345678", { headers: { cookie } })).json();
+  assert.deepEqual(show.lanes.map(({ id, name, away }) => [id, name, away]), [["A", "Hero A", undefined], ["F-1", "Lane F-1", "offline"]]);
+  assert.equal((await post("/vote", { lane: "F-1" }, cookie)).status, 409);
+});
+
 test("a comment reaches the PC once, and the agent's name and answer come back", async () => {
   const cookie = cookieFrom(await signIn(PASSWORD));
   assert.equal((await post("/comments", { text: "hi" }, "")).status, 401);

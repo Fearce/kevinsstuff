@@ -103,7 +103,7 @@ function cleanShow(show) {
   const isLane = (value) => typeof value === "string" && LANE.test(value);
   return {
     shown: isLane(show.shown) ? show.shown : null,
-    lanes: show.lanes.filter((lane) => isLane(lane?.id)).slice(0, 12).map((lane) => ({
+    lanes: show.lanes.filter((lane) => isLane(lane?.id)).slice(0, 24).map((lane) => ({
       id: lane.id,
       name: String(lane.name ?? "").slice(0, 40),
       level: number(lane.level),
@@ -125,6 +125,8 @@ function cleanShow(show) {
       quests: text(lane.quests, 40),
       objectives: text(lane.objectives, 40),
       crownSource: lane.crownSource === "crown" ? "crown" : lane.crownSource === "status" ? "status" : null,
+      // A lane that is let in, but has nothing to show now, and why.
+      ...(text(lane.away) && { away: text(lane.away, 40) }),
     })),
   };
 }
@@ -340,7 +342,7 @@ export function createCamServer({
 
   async function vote(req, res, viewer) {
     const { lane } = (await readJson(req, MAX_NOTE)) ?? {};
-    if (lane !== null && !showNow()?.lanes.some((one) => one.id === lane)) throw new HttpError(409, "That character is not playing right now.");
+    if (lane !== null && !showNow()?.lanes.some((one) => one.id === lane && !one.away)) throw new HttpError(409, "That character is not playing right now.");
     votes.cast(viewer, lane);
     return json(res, 200, ballot(viewer));
   }

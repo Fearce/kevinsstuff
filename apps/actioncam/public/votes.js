@@ -1,5 +1,5 @@
 "use strict";
-/** The characters playing now, and the viewers' votes for the next one. `cam.js` hands it every state of the show. */
+/** The lanes with who is playing now, and the viewers' votes for the next one. `cam.js` hands it every state of the show. */
 (() => {
   const at = (id) => document.getElementById(id);
   const make = (tag, className, text) => {
@@ -32,7 +32,7 @@
     button.addEventListener("click", () => cast(mine?.lane === id ? null : id));
     const words = make("div");
     const who = make("p", "who");
-    who.append(name, make("span", "now", "on now"));
+    who.append(name, make("span", "lane", id), make("span", "now", "on now"));
     words.append(who, facts);
     node.append(words, button);
     return { node, name, facts, button };
@@ -100,7 +100,8 @@
   }
 
   function draw() {
-    const lanes = show?.lanes ?? [];
+    const all = show?.lanes ?? [];
+    const lanes = [...all.filter((lane) => !lane.away), ...all.filter((lane) => lane.away)];
     for (const [id, { node }] of rows) if (!lanes.some((lane) => lane.id === id)) { node.remove(); rows.delete(id); }
     lanes.forEach((lane, place) => {
       if (!rows.has(lane.id)) rows.set(lane.id, row(lane.id));
@@ -109,7 +110,9 @@
       const own = mine?.lane === lane.id;
       const count = votes[lane.id] ?? 0;
       set(name, lane.name);
-      set(facts, [lane.level && `level ${lane.level}`, lane.xpHour !== null && `${short(lane.xpHour)} XP/h`, lane.copperHour !== null && `${coins(lane.copperHour)}/h`].filter(Boolean).join(" · "));
+      node.classList.toggle("away", Boolean(lane.away));
+      button.hidden = Boolean(lane.away);
+      set(facts, lane.away ? [lane.level && `level ${lane.level}`, lane.away].filter(Boolean).join(" · ") : [lane.level && `level ${lane.level}`, lane.xpHour !== null && `${short(lane.xpHour)} XP/h`, lane.copperHour !== null && `${coins(lane.copperHour)}/h`].filter(Boolean).join(" · "));
       node.classList.toggle("on", on);
       node.classList.toggle("own", own);
       set(button, count === 0 ? "Vote" : count === 1 ? "1 vote" : `${count} votes`);
@@ -129,14 +132,15 @@
       mine = null;
       return draw();
     }
-    const lane = mine && show?.lanes.find((one) => one.id === mine.lane);
-    line.hidden = !show?.lanes.length;
+    const playing = show?.lanes.some((one) => !one.away);
+    const lane = mine && show?.lanes.find((one) => one.id === mine.lane && !one.away);
+    line.hidden = !playing;
     line.classList.toggle("bad", trouble !== "");
     // The clock stands beside the words, or a screen reader would say them every second.
     set(at("left"), lane && !trouble ? `Your vote ends in ${clock(left)}.` : "");
     if (trouble) set(at("told"), trouble);
     else if (lane) set(at("told"), show.shown === mine.lane ? `${lane.name} is on.` : `${lane.name} comes on next.`);
-    else if (show?.lanes.length) set(at("told"), "Vote for a character and the show goes there, unless there is a PvP fight. A vote lasts three minutes.");
+    else if (playing) set(at("told"), "Vote for a character and the show goes there, unless there is a PvP fight. A vote lasts three minutes.");
   }
 
   function ballot(answer) {

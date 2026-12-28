@@ -107,6 +107,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast li > div { min-width: 0; }
 .cast .who { display: flex; align-items: baseline; gap: 8px; line-height: 1.15; }
 .cast strong, .cast .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cast .lane { flex: none; font-size: 16px; color: var(--ash); }
+.cast .away strong, .cast .away .facts { opacity: .6; }
 .cast .now { flex: none; font-size: 18px; color: #ff8d84; }
 .cast li:not(.on) .now { display: none; }
 .cast .facts { font-size: 18px; line-height: 1.2; }

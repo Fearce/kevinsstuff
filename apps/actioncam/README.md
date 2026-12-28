@@ -23,7 +23,8 @@ There is one quality: a viewer needs about 10 Mbit/s and gets about 3.6 GB an ho
 
 ## Votes
 
-Every character that is playing has a **Vote** button. The show goes to the lane with the most votes within seconds; only a
+The list under the picture names every lane the show knows. One that is not playing stays at its end and says why (`offline`,
+`game closed`, `not in the world`). Every character that is playing has a **Vote** button. The show goes to the lane with the most votes within seconds; only a
 fight against another player comes first. A browser has one vote. It can be moved or taken back and ends after three
 minutes; then the show decides by itself again. Several lanes with votes take turns. The PC learns the votes with every
 piece of video it sends, and the rules of the show are in `src/director.rs` of the action-cam. Votes live in memory only.
