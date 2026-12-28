@@ -126,7 +126,16 @@
     const fitting = newest.filter((fight) => (!pvpChosen.name || fight.name === pvpChosen.name) && (!pvpChosen.outcome || fight.outcome === pvpChosen.outcome));
     const again = () => pvpShelf(section, fights);
     const head = make("div", "head");
-    head.append(make("h2", "", "PvP fight log"));
+    const titleWrap = make("div", "pvp-title");
+    titleWrap.append(make("h2", "", "PvP fight log"));
+    const wins = fitting.filter((f) => f.outcome === "won").length;
+    const losses = fitting.length - wins;
+    if (fitting.length > 0) {
+      const tally = make("span", "pvp-tally");
+      tally.append(make("span", "w", `${wins}W`), " – ", make("span", "l", `${losses}L`));
+      titleWrap.append(tally);
+    }
+    head.append(titleWrap);
     const filters = make("div", "pvp-filters");
     if (names.length > 1) {
       const select = make("select");
@@ -155,8 +164,16 @@
     for (const col of ["When", "Character", "Opponent", "Result", "Zone", "Clip"]) hrow.append(make("th", "", col));
     thead.append(hrow);
     const tbody = make("tbody");
+    if (fitting.length === 0) {
+      const empty = make("tr", "pvp-empty");
+      const cell = make("td", "", "No fights match this filter.");
+      cell.colSpan = 6;
+      empty.append(cell);
+      tbody.append(empty);
+    }
     for (const fight of fitting.slice(0, pvpChosen.shown)) {
       const row = make("tr", `pvp-row ${fight.outcome}`);
+      if (fight.class) row.dataset.class = fight.class.toLowerCase();
       const whenCell = make("td", "pvp-meta pvp-when", stamp(fight.fought));
       row.append(whenCell);
       const who = make("td", "pvp-char");
@@ -233,9 +250,12 @@
     at("about").textContent = `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`;
     const rows = montage.fights.map((fight) => {
       const row = make("li");
+      if (fight.class) row.dataset.class = fight.class.toLowerCase();
       const button = make("button");
       button.type = "button";
-      button.append(make("time", "", clock(fight.at)), make("strong", "", fight.name || fight.class), make("span", "", `level ${fight.level} ${fight.class}`), make("span", "beaten", beats(fight)));
+      const who = make("span", "who-line");
+      who.append(make("strong", "", fight.name || fight.class), make("span", "lvl", `L${fight.level} ${fight.class}`));
+      button.append(make("time", "", clock(fight.at)), who, make("span", "beaten", beats(fight)));
       button.addEventListener("click", () => { film.currentTime = fight.at; film.play().catch(() => {}); });
       row.append(button);
       if (known.has(fight.clip)) {
@@ -259,6 +279,7 @@
     at("title").textContent = "Fight clip";
     at("about").textContent = `${clip.name} · ${day(clip.fought)}`;
     at("fight").textContent = `${clip.name} ${beats(clip)}`;
+    if (clip.class) at("clip").dataset.class = clip.class.toLowerCase();
     const facts = [
       ["Character", `Level ${clip.level} ${clip.class}`], ["Lane", clip.lane], ["Zone", clip.zone], ["Outcome", outcome(clip)],
       ["Lowest health", clip.lowest === null ? "" : `${Math.round(clip.lowest)}%`], ["Length", clock(clip.seconds)], ["Fought", moment(clip.fought)],

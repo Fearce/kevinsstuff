@@ -98,15 +98,15 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 
 /* Live Crown telemetry strip below the picture — never covers the action */
 .now-card { margin-top: 10px; padding: 10px 14px; background: linear-gradient(180deg, rgb(22 27 37 / .94), rgb(16 19 26 / .96)); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; box-shadow: 0 4px 18px rgb(0 0 0 / .28); }
-.now-card[data-class="mage"] { --accent: #45c7f0; }
-.now-card[data-class="warlock"] { --accent: #9d87f7; }
-.now-card[data-class="priest"] { --accent: #ede9dc; }
-.now-card[data-class="paladin"] { --accent: #f58cba; }
-.now-card[data-class="shaman"] { --accent: #3d85ff; }
-.now-card[data-class="druid"] { --accent: #ff8c38; }
-.now-card[data-class="hunter"] { --accent: #aad473; }
-.now-card[data-class="rogue"] { --accent: #fff066; }
-.now-card[data-class="warrior"] { --accent: #cc9e70; }
+[data-class="mage"] { --cls: #45c7f0; --accent: #45c7f0; }
+[data-class="warlock"] { --cls: #9d87f7; --accent: #9d87f7; }
+[data-class="priest"] { --cls: #ede9dc; --accent: #ede9dc; }
+[data-class="paladin"] { --cls: #f58cba; --accent: #f58cba; }
+[data-class="shaman"] { --cls: #3d85ff; --accent: #3d85ff; }
+[data-class="druid"] { --cls: #ff8c38; --accent: #ff8c38; }
+[data-class="hunter"] { --cls: #aad473; --accent: #aad473; }
+[data-class="rogue"] { --cls: #fff066; --accent: #fff066; }
+[data-class="warrior"] { --cls: #cc9e70; --accent: #cc9e70; }
 .now-card[data-dead="1"] { --accent: var(--blood); }
 
 .now-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
@@ -271,6 +271,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .next progress::-moz-progress-bar { background: linear-gradient(90deg, #e5a93c, var(--gold)); border-radius: 99px; }
 
 /* PvP fight log */
+.pvp-title { display: flex; align-items: baseline; gap: 12px; }
+.pvp-tally { display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 10px 2px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; }
+.pvp-tally .w { color: var(--gold); }
+.pvp-tally .l { color: #f06d69; }
 .pvp-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .pvp-wrap { margin-top: 16px; overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .pvp-table { width: 100%; border-collapse: collapse; font-size: 20px; }
@@ -278,8 +282,9 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .pvp-table td { padding: 10px 14px; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: middle; white-space: nowrap; }
 .pvp-table tbody tr:last-child td { border-bottom: 0; }
 .pvp-table tbody tr:hover { background: rgb(255 255 255 / .03); }
+.pvp-table tr.pvp-empty td { padding: 24px 14px; text-align: center; color: var(--ash); white-space: normal; }
 .pvp-table td.pvp-when { font-variant-numeric: tabular-nums; }
-.pvp-table td.pvp-char strong { display: inline; font-size: 21px; }
+.pvp-table td.pvp-char strong { display: inline; font-size: 21px; color: var(--cls, var(--bone)); }
 .pvp-table td.pvp-meta { color: var(--ash); font-size: 18px; }
 .pvp-badge { display: inline-block; padding: 1px 9px 2px; border-radius: 4px; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .pvp-badge.won { color: var(--ink); background: var(--gold); }
@@ -290,21 +295,24 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 /* One montage or clip */
 .reel header > a { margin-left: auto; text-decoration: none; }
 .fights { margin: 16px 0 0; padding: 0; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.fights li { display: flex; border-bottom: 1px solid rgb(255 255 255 / .06); }
+.fights li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgb(255 255 255 / .06); border-left: 3px solid transparent; transition: background .15s, border-color .15s; }
 .fights li:last-child { border-bottom: 0; }
-.fights button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; flex: 1; min-width: 0; padding: 10px 14px; text-align: left; background: none; border: 0; transition: background .15s; }
-.fights button:hover { background: rgb(255 255 255 / .04); }
-.fights time { min-width: 3.2em; color: var(--ash); font-variant-numeric: tabular-nums; }
-.fights span { color: var(--ash); }
+.fights li:hover { background: rgb(255 255 255 / .03); border-left-color: var(--cls, var(--line-hi)); }
+.fights button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; flex: 1; min-width: 0; padding: 10px 14px; text-align: left; background: none; border: 0; }
+.fights time { flex: none; padding: 1px 7px 2px; font-size: 17px; color: var(--ash); background: rgb(255 255 255 / .05); border-radius: 4px; font-variant-numeric: tabular-nums; }
+.fights .who-line { display: inline-flex; align-items: baseline; gap: 8px; }
+.fights .who-line strong { color: var(--cls, var(--bone)); font-weight: 700; }
+.fights .lvl { font-size: 18px; color: var(--ash); }
 .fights .beaten { color: var(--bone); }
-.fights .now { box-shadow: inset 3px 0 0 var(--gold); background: rgb(255 204 92 / .06); }
-.fights .now time { color: var(--gold); font-weight: 700; }
-.whole { flex: none; align-self: center; padding: 8px 14px; color: var(--ash); text-decoration: none; font-size: 18px; }
-.whole:hover, .acts a:hover { color: var(--bone); }
+.fights .now { border-left-color: var(--gold); background: rgb(255 204 92 / .07); }
+.fights .now time { color: var(--ink); background: var(--gold); font-weight: 700; }
+.whole { flex: none; margin-right: 12px; padding: 3px 11px 4px; color: var(--ash); background: rgb(255 255 255 / .04); border: 1px solid var(--line-hi); border-radius: 5px; text-decoration: none; font-size: 17px; transition: color .15s, border-color .15s, background .15s; }
+.whole:hover { color: var(--gold); border-color: rgb(255 204 92 / .4); background: var(--gold-soft); }
+.acts a:hover { color: var(--bone); }
 .gone { padding: 60px 0; font-size: 24px; color: var(--ash); }
 .clip { padding: 18px 0 0; }
 .clip h2 { font-size: clamp(28px, 4vw, 40px); }
-.clip dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 14px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.clip dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 14px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--cls, var(--gold)); border-radius: 8px; }
 .clip dt { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1.2; color: var(--dim); }
 .clip dd { font-size: 22px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 #used { margin-top: 14px; color: var(--ash); }
@@ -344,7 +352,16 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .clip, .gone { padding-left: 14px; padding-right: 14px; }
   .acts { padding: 18px 14px 40px; }
   .acts nav { width: 100%; margin: 0; justify-content: space-between; }
-  .reel .viewers { display: none; }
+  .reel header { flex-wrap: wrap; height: auto; min-height: 54px; padding-top: 8px; padding-bottom: 10px; row-gap: 4px; }
+  .reel .viewers { display: block; order: 3; flex-basis: 100%; font-size: 17px; line-height: 1.25; }
+  .fights { margin: 12px 12px 0; }
+  .fights li { align-items: center; }
+  .fights button { flex-wrap: wrap; align-items: baseline; gap: 3px 8px; padding: 10px 10px 10px 12px; }
+  .fights .who-line { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 20px; }
+  .fights .lvl { font-size: 17px; }
+  .fights .beaten { flex-basis: 100%; font-size: 18px; color: var(--ash); }
+  .whole { margin-right: 10px; padding: 4px 10px 5px; font-size: 16px; }
+  .pvp-table tr.pvp-empty { display: block; padding: 20px 12px; text-align: center; }
 
   /* Mobile PvP fight log: crisp zero-overflow cards instead of a clipped 950px table */
   .pvp-wrap { overflow-x: visible; background: transparent; border: 0; border-radius: 0; }
