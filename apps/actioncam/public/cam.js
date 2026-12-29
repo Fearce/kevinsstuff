@@ -23,6 +23,7 @@
   let startingSince = null;
   let timer = null;
 
+  const soundWrap = at("sound-wrap");
   const soundButton = at("sound");
   const soundHint = at("sound-hint");
   const volumeInput = at("volume");
@@ -32,18 +33,20 @@
     try { const v = Number(localStorage.getItem(VOLUME_KEY)); return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.45; } catch { return 0.45; }
   })();
   let wantsSound = (() => { try { return localStorage.getItem(UNMUTED_KEY) === "1"; } catch { return false; } })();
+  let hasAudio = false;
   video.volume = storedVolume;
   if (volumeInput) volumeInput.value = String(storedVolume);
 
   function syncSoundUi() {
-    const on = !video.muted && video.volume > 0;
+    const on = hasAudio && !video.muted && video.volume > 0;
     body.dataset.sound = on ? "on" : "muted";
+    if (soundWrap) soundWrap.hidden = !hasAudio;
     if (soundButton) {
       soundButton.setAttribute("aria-pressed", String(on));
       soundButton.setAttribute("aria-label", on ? "Mute music" : "Unmute music");
       soundButton.title = on ? "Mute music (M)" : "Unmute music (M)";
     }
-    if (soundHint) soundHint.hidden = on || body.dataset.phase !== "live";
+    if (soundHint) soundHint.hidden = !hasAudio || on || body.dataset.phase !== "live";
   }
 
   function setSound(on) {
@@ -87,6 +90,10 @@
         if (problem.type === window.Hls.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
         else restart();
       });
+      hls.on(window.Hls.Events.BUFFER_CODECS, (_, codecs) => {
+        hasAudio = Boolean(codecs?.audio);
+        syncSoundUi();
+      });
       hls.loadSource("live/index.m3u8");
       hls.attachMedia(video);
     }
@@ -106,6 +113,8 @@
   function detach() {
     hls?.destroy();
     hls = null;
+    hasAudio = false;
+    syncSoundUi();
     video.removeAttribute("src");
     video.load();
   }
@@ -178,6 +187,12 @@
     ask();
   }
 
+  video.addEventListener("loadedmetadata", () => {
+    if (!hls && video.audioTracks) {
+      hasAudio = video.audioTracks.length > 0;
+      syncSoundUi();
+    }
+  });
   video.addEventListener("playing", () => show("live"));
   video.addEventListener("ended", restart);
   document.addEventListener("visibilitychange", () => {
