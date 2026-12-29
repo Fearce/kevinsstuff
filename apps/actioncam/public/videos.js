@@ -335,6 +335,13 @@
     film.addEventListener("waiting", armStall);
     film.addEventListener("stalled", armStall);
     for (const ok of ["playing", "canplay", "timeupdate", "pause", "ended"]) film.addEventListener(ok, clearStall);
+    const unmute = at("unmute");
+    if (unmute && kind === "montages") {
+      const hasAudio = () => Boolean(film.audioTracks?.length > 0 || film.mozHasAudio || film.webkitAudioDecodedByteCount > 0);
+      const syncHint = () => { unmute.hidden = !film.muted || !hasAudio(); };
+      unmute.addEventListener("click", () => { film.muted = false; if (film.volume === 0) film.volume = 0.75; film.play().catch(() => {}); syncHint(); });
+      for (const ev of ["loadeddata", "playing", "timeupdate", "volumechange"]) film.addEventListener(ev, syncHint);
+    }
     at("save").href = `${number}.mp4`;
     at("save").download = kind === "clips" ? `fight-${number}.mp4` : `pvp-montage-${number}.mp4`;
     at("acts").hidden = false;

@@ -105,6 +105,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .sound-hint:active { transform: translateY(1px); }
 .sound-hint svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .stage:not([data-phase="live"]) .sound-hint, .filled.still .sound-hint { opacity: 0; pointer-events: none; }
+.reel .sound-hint.reel-sound { top: 12px; right: 12px; left: auto; bottom: auto; opacity: 1; pointer-events: auto; }
+.reel .sound-hint.reel-sound[hidden] { display: none; }
 
 [data-class="mage"] { --cls: #45c7f0; }
 [data-class="warlock"] { --cls: #9d87f7; }
