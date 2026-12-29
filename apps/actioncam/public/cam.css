@@ -248,7 +248,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 
 /* The whole window for the picture */
 .filled { overflow: hidden; }
-.filled header, .filled .pvp-live-bar, .filled .cast, .filled .ballot, .filled .videos { display: none; }
+.filled header, .filled .pvp-live-bar, .filled .cast, .filled .ballot, .filled .plan-panel, .filled .videos { display: none; }
 .filled main { position: fixed; inset: 0; width: auto; min-width: 0; }
 .filled .screen { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; background: #000; box-shadow: none; }
 .filled.still .screen { cursor: none; }
@@ -436,6 +436,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .plan-row { padding: 8px 10px; }
   .plan-row.is-now, .plan-row.is-errand { padding: 10px 10px; }
   .plan-row-main { flex-wrap: wrap; gap: 6px 8px; }
+  .plan-row.is-now .plan-row-main, .plan-row.is-errand .plan-row-main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px; }
+  .plan-row.is-now .plan-role, .plan-row.is-errand .plan-role { grid-column: 1; grid-row: 1; justify-self: start; }
+  .plan-row.is-now .plan-progress, .plan-row.is-errand .plan-progress { grid-column: 2; grid-row: 1; justify-self: end; }
+  .plan-row.is-now .plan-row-body, .plan-row.is-errand .plan-row-body { grid-column: 1 / -1; grid-row: 2; }
   .plan-progress { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .plan-role { min-width: 56px; font-size: 11px; }
   .plan-title { font-size: 18px; }
@@ -476,6 +480,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .pvp-table td.pvp-when { grid-area: when; font-size: 16px; color: var(--dim); }
   .pvp-table td.pvp-action { grid-area: action; justify-self: end; }
   .pvp-table td.pvp-action .pvp-none { display: none; }
+  .pvp-table tbody tr:has(.pvp-clip-reason) { grid-template-areas: "char result" "opp opp" "zone when" "action action"; }
+  .pvp-table tbody tr:has(.pvp-clip-reason) td.pvp-when { justify-self: end; }
+  .pvp-table tbody tr:has(.pvp-clip-reason) td.pvp-action { justify-self: stretch; margin-top: 2px; }
+  .pvp-table tbody tr:has(.pvp-clip-reason) .pvp-clip-reason { display: block; max-width: none; white-space: normal; line-height: 1.28; padding: 4px 9px; text-align: left; }
   .pvp-clip-reason { max-width: 190px; font-size: 14px; }
   .pvp-clip { padding: 4px 12px 5px; font-size: 18px; }
 }
@@ -484,6 +492,6 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .stage h1 { font-size: 20px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .stage header, .cast, .ballot, .videos, .fights, .clip, .acts { display: none; }
+  .stage header, .pvp-live-bar, .cast, .ballot, .plan-panel, .videos, .fights, .clip, .acts { display: none; }
   .stage main { width: min(100%, calc(100dvh * 16 / 9)); min-width: 0; }
 }
