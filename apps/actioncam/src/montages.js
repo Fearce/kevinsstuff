@@ -94,7 +94,16 @@ class Videos {
   async publish(about) {
     const wanted = this.#clean(about);
     const id = wanted.number;
-    if (this.has(id)) return this.#known.get(id).sha256 === wanted.sha256;
+    if (this.has(id)) {
+      const existing = this.#known.get(id);
+      if (existing.sha256 !== wanted.sha256 || existing.bytes !== wanted.bytes) return false;
+      if (JSON.stringify(existing) !== JSON.stringify(wanted)) {
+        await writeFile(this.file(id, "next"), JSON.stringify(wanted));
+        await rename(this.file(id, "next"), this.file(id, "json"));
+        this.#known.set(id, wanted);
+      }
+      return true;
+    }
     if (this.#busy.has(id)) return false;
     this.#busy.add(id);
     try {
