@@ -135,6 +135,8 @@ function cleanShow(show) {
       ...(text(lane.class, 24) && { class: text(lane.class, 24) }),
       ...(text(lane.race, 24) && { race: text(lane.race, 24) }),
       ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
+      ...(lane.pvp === true && { pvp: true }),
+      ...(text(lane.pvpEnemy, 60) && { pvpEnemy: text(lane.pvpEnemy, 60) }),
       // A lane that is let in, but has nothing to show now, and why.
       ...(text(lane.away) && { away: text(lane.away, 40) }),
       // Optional bot build & auto-update state, omitted when absent.
@@ -234,6 +236,9 @@ export function createCamServer({
     if (!id && req.method === "GET") return json(res, 200, shelf.list);
     if (!id) throw new HttpError(404, "not found");
     const number = Number(id);
+    if (!what && req.method === "DELETE") {
+      return (await shelf.remove(number)) ? json(res, 200, { deleted: number }) : json(res, 404, { error: "not found" });
+    }
     if (what === "video" && req.method === "GET") return json(res, 200, { size: await shelf.videoSize(number) });
     if (req.method !== "POST") throw new HttpError(404, "not found");
     if (what === "cover") {

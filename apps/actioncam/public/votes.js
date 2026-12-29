@@ -59,9 +59,11 @@
     const fight = make("span", "combat-dot");
     fight.title = "In combat";
     fight.setAttribute("aria-label", "In combat");
+    const pvp = make("span", "pvp-tag", "PVP");
+    pvp.hidden = true;
     const build = make("span", "build");
     build.hidden = true;
-    who.append(name, make("span", "lane", id), build, fight);
+    who.append(name, make("span", "lane", id), pvp, build, fight);
     const under = make("div", "under");
     under.append(live, facts);
     words.append(who, under);
@@ -70,7 +72,7 @@
     const faces = make("span", "faces");
     faces.append(race, cls);
     node.append(faces, words, button);
-    return { node, name, facts, button, fight, build, race, cls };
+    return { node, name, facts, button, fight, pvp, build, race, cls };
   }
 
   function set(node, text) {
@@ -108,23 +110,65 @@
     ].filter(Boolean).join(" · ");
   }
 
+  function drawPvpBar(lanes) {
+    const bar = at("pvp-live");
+    if (!bar) return;
+    const fighting = lanes.filter((lane) => lane.pvp && !lane.away);
+    bar.hidden = fighting.length === 0;
+    if (fighting.length === 0) {
+      bar.replaceChildren();
+      return;
+    }
+    const items = fighting.map((lane) => {
+      const onAir = show?.shown === lane.id;
+      const votedHere = mine?.lane === lane.id;
+      const otherVote = mine && mine.lane !== lane.id;
+      const wrap = make("div", onAir ? "pvp-live-item on-air" : "pvp-live-item");
+      const badge = make("span", "pvp-live-badge");
+      badge.append(make("i"), document.createTextNode("PvP live"));
+      const desc = make("span", "pvp-live-text");
+      const who = make("strong", "", lane.name);
+      desc.append(who);
+      if (lane.pvpEnemy) desc.append(document.createTextNode(` vs ${lane.pvpEnemy}`));
+      wrap.append(badge, desc);
+      if (!onAir || otherVote) {
+        const jump = make("button", "pvp-jump-btn", otherVote ? "Jump to PvP" : "Watch PvP");
+        jump.type = "button";
+        jump.disabled = busy;
+        jump.addEventListener("click", () => {
+          cast(votedHere ? null : lane.id);
+          at("screen")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+        wrap.append(jump);
+      } else {
+        wrap.append(make("span", "pvp-live-state", "On air · locked until over"));
+      }
+      return wrap;
+    });
+    bar.replaceChildren(...items);
+  }
+
   function draw() {
     const all = show?.lanes ?? [];
     const lanes = [...all.filter((lane) => !lane.away), ...all.filter((lane) => lane.away)];
     for (const [id, { node }] of rows) if (!lanes.some((lane) => lane.id === id)) { node.remove(); rows.delete(id); }
     lanes.forEach((lane, place) => {
       if (!rows.has(lane.id)) rows.set(lane.id, row(lane.id));
-      const { node, name, facts, button, fight, build, race, cls } = rows.get(lane.id);
+      const { node, name, facts, button, fight, pvp, build, race, cls } = rows.get(lane.id);
       const on = show.shown === lane.id;
       const own = mine?.lane === lane.id;
       const count = votes[lane.id] ?? 0;
+      const inPvp = Boolean(lane.pvp && !lane.away);
       set(name, lane.name);
       face(race, lane.race);
       face(cls, lane.class);
       node.dataset.class = lane.class ? lane.class.toLowerCase().replace(/[^a-z]/g, "") : "";
       node.classList.toggle("away", Boolean(lane.away));
       node.classList.toggle("in-combat", Boolean(lane.combat && !lane.away));
-      fight.hidden = !(lane.combat && !lane.away);
+      node.classList.toggle("in-pvp", inPvp);
+      fight.hidden = !(lane.combat && !lane.away) || inPvp;
+      pvp.hidden = !inPvp;
+      if (inPvp) pvp.title = lane.pvpEnemy ? `PvP live vs ${lane.pvpEnemy}` : "PvP live";
       drawBuild(build, lane);
       button.hidden = Boolean(lane.away);
       set(facts, laneFacts(lane));
@@ -136,6 +180,7 @@
       // Moving a row that is where it belongs would take the focus from its button.
       if (at("cast").children[place] !== node) at("cast").insertBefore(node, at("cast").children[place] ?? null);
     });
+    drawPvpBar(lanes);
     tell();
   }
 

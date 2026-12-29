@@ -115,6 +115,19 @@ class Videos {
     }
   }
 
+  /** Removes a published video from memory and disk (e.g. retiring old silent montages). */
+  async remove(id) {
+    if (!this.has(id) || this.#busy.has(id)) return false;
+    this.#busy.add(id);
+    try {
+      this.#known.delete(id);
+      for (const kind of ["json", "mp4", "jpg", "part"]) await rm(this.file(id, kind), { force: true });
+      return true;
+    } finally {
+      this.#busy.delete(id);
+    }
+  }
+
   /** The disk is shared with other sites. The oldest go first, the newest always stays. */
   async #makeRoom() {
     const all = this.list;

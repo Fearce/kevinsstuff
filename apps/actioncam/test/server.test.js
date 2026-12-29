@@ -539,3 +539,27 @@ test("per-lane bot build and auto-update state reach the password-gated page, an
   const state = await (await get(`/state?tab=${TAB}`, { headers })).json();
   assert.deepEqual([state.show.lanes[0].build, state.show.lanes[0].updateState, state.show.lanes[0].updateDetail], ["b233", "waiting for a safe moment", "in combat"]);
 });
+
+test("live PvP flags reach the page and PC ingest can delete retired montages", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  await upload("status", JSON.stringify({
+    show: {
+      shown: "B",
+      lanes: [
+        { id: "B", name: "Dæmon Kevin", level: 34, combat: true, pvp: true, pvpEnemy: "level 34 Human" },
+        { id: "A", name: "Mage Misha", level: 56, combat: false, pvp: false },
+      ],
+    },
+  }));
+  const state = await (await get(`/state?tab=${TAB}`, { headers: { cookie } })).json();
+  assert.deepEqual([state.show.lanes[0].pvp, state.show.lanes[0].pvpEnemy], [true, "level 34 Human"]);
+  assert.equal(state.show.lanes[1].pvp, undefined);
+
+  assert.equal(await bring(7, "silent-old-montage"), 200);
+  assert.equal((await get("/ingest/montages/7", { method: "DELETE" })).status, 401);
+  assert.equal((await upload("montages/7", undefined, "DELETE")).status, 200);
+  assert.equal((await upload("montages/7", undefined, "DELETE")).status, 404);
+  assert.equal((await get("/montages/7.mp4", { headers: { cookie } })).status, 404);
+  const { montages } = await (await get("/montages.json", { headers: { cookie } })).json();
+  assert.ok(!montages.some((m) => m.number === 7));
+});
