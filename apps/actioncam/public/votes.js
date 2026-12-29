@@ -93,11 +93,19 @@
     return /^[0-9a-f]{8,}$/i.test(build) ? build.slice(0, 7) : build;
   }
 
+  function shortUpdateState(state) {
+    if (!state || state === "current") return "";
+    if (/waiting for a safe/i.test(state)) return "queued";
+    if (/downloading/i.test(state)) return "updating";
+    return state;
+  }
+
   function drawBuild(node, lane) {
     const label = shortBuild(lane.build);
     const state = lane.updateState || "";
     const active = state && state !== "current";
-    const text = [label, active && state].filter(Boolean).join(" · ");
+    const badgeState = shortUpdateState(state);
+    const text = [label, badgeState].filter(Boolean).join(" · ");
     if (!text) {
       node.hidden = false;
       set(node, "version unknown");
