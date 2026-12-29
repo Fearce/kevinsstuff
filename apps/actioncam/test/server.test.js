@@ -428,21 +428,21 @@ test("pvp fight log requires auth, deduplicates, merges clip links, and survives
   assert.equal((await get("/pvp.json")).status, 401);
   assert.equal((await get("/ingest/pvp", { method: "POST", body: "[]" })).status, 401);
   const fights = [
-    { id: "B:won:1798473444119", fought: 1798473444119, lane: "B", name: "Dæmon Kevin", class: "Warlock", level: 31, zone: "Stonetalon Mountains", outcome: "won", opponent: "level 31 Dwarf Warrior", partPct: 113, clip: null },
-    { id: "B:lost:1798464434886", fought: 1798464434886, lane: "B", name: "Dæmon Kevin", class: "Warlock", level: 30, zone: "Thousand Needles", outcome: "lost", opponent: "level 31 player", partPct: null, clip: null },
+    { id: "B:won:1798473444119", fought: 1798473444119, lane: "B", name: "Dæmon Kevin", class: "Warlock", level: 31, zone: "Stonetalon Mountains", outcome: "won", opponent: "level 31 Dwarf Warrior", partPct: 113, clip: null, clipReason: "Rendering clip…" },
+    { id: "B:lost:1798464434886", fought: 1798464434886, lane: "B", name: "Dæmon Kevin", class: "Warlock", level: 30, zone: "Thousand Needles", outcome: "lost", opponent: "level 31 player", partPct: null, clip: null, clipReason: "Not saved: our character fell" },
     { id: "bad", fought: 0, outcome: "tie" },
   ];
   const posted = await upload("pvp", JSON.stringify(fights));
   assert.equal(posted.status, 200);
   assert.deepEqual(await posted.json(), { added: 2, count: 2 });
-  // Upsert attaches clip number without losing partPct.
+  // Upsert attaches clip number without losing partPct, and clears clipReason automatically.
   const updated = await upload("pvp", JSON.stringify([{ ...fights[0], partPct: null, clip: 9 }]));
   assert.equal(updated.status, 200);
   assert.deepEqual(await updated.json(), { added: 1, count: 2 });
   const answer = await (await get("/pvp.json", { headers: { cookie } })).json();
-  assert.deepEqual(answer.fights.map((f) => [f.id, f.outcome, f.partPct, f.clip]), [
-    ["B:won:1798473444119", "won", 113, 9],
-    ["B:lost:1798464434886", "lost", null, null],
+  assert.deepEqual(answer.fights.map((f) => [f.id, f.outcome, f.partPct, f.clip, f.clipReason ?? null]), [
+    ["B:won:1798473444119", "won", 113, 9, null],
+    ["B:lost:1798464434886", "lost", null, null, "Not saved: our character fell"],
   ]);
   const reopened = await new PvpLog({ file: join(folder, "pvp.json") }).open();
   assert.equal(reopened.list.length, 2);

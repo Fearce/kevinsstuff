@@ -13,6 +13,8 @@ export function cleanFight(entry) {
   if (!id || !Number.isFinite(fought) || fought <= 0 || !outcome) return null;
   const partRaw = entry.partPct;
   const clipRaw = entry.clip;
+  const clip = Number.isInteger(clipRaw) && clipRaw > 0 ? clipRaw : null;
+  const clipReason = clip ? null : (text(entry.clipReason, 100) || null);
   return {
     id,
     fought: Math.round(fought),
@@ -24,7 +26,8 @@ export function cleanFight(entry) {
     outcome,
     opponent: text(entry.opponent, 80) || "enemy player",
     partPct: Number.isFinite(partRaw) && partRaw >= 0 ? Math.round(partRaw) : null,
-    clip: Number.isInteger(clipRaw) && clipRaw > 0 ? clipRaw : null,
+    clip,
+    ...(clipReason ? { clipReason } : {}),
   };
 }
 
@@ -68,7 +71,12 @@ export class PvpLog {
       const next = cleanFight(entry);
       if (!next) continue;
       const existing = this.#byId.get(next.id);
-      const merged = existing ? { ...existing, ...next, clip: next.clip ?? existing.clip, partPct: next.partPct ?? existing.partPct } : next;
+      const clip = next.clip ?? existing?.clip ?? null;
+      const clipReason = clip ? undefined : (next.clipReason ?? existing?.clipReason);
+      const merged = existing
+        ? { ...existing, ...next, clip, partPct: next.partPct ?? existing.partPct, ...(clipReason ? { clipReason } : {}) }
+        : next;
+      if (clip) delete merged.clipReason;
       if (!existing || JSON.stringify(existing) !== JSON.stringify(merged)) {
         this.#byId.set(merged.id, merged);
         changed += 1;

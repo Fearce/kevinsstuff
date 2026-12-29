@@ -19,8 +19,13 @@
   const day = (ms) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const moment = (ms) => new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const span = (from, to) => (day(from) === day(to) ? day(from) : `${day(from)} to ${day(to)}`);
-  const beats = (fight) => `beats ${all(fight.beaten.map((who) => `a ${who}`))}`;
-  const outcome = ({ outcome }) => outcome.charAt(0).toUpperCase() + outcome.slice(1);
+  const beats = (fight) => {
+    const foes = all((fight.beaten ?? []).map((who) => `a ${who}`));
+    if (fight.outcome === "lost") return `vs ${foes}`;
+    if (fight.outcome === "split") return `beats ${foes} (1v2)`;
+    return `beats ${foes}`;
+  };
+  const outcome = ({ outcome }) => (outcome === "split" ? "1v2 (won + fell)" : outcome.charAt(0).toUpperCase() + outcome.slice(1));
 
   async function load(root) {
     const answer = await fetch(`${root}montages.json`, { cache: "no-store" });
@@ -189,14 +194,33 @@
       row.append(badgeCell);
       row.append(make("td", "pvp-meta pvp-zone", fight.zone || "—"));
       const clipCell = make("td", "pvp-action");
-      if (fight.clip) clipCell.append(link(`clips/${fight.clip}`, "Watch clip", "pvp-clip"));
-      else clipCell.append(make("span", "pvp-meta pvp-none", "—"));
+      if (fight.clip) {
+        clipCell.append(link(`clips/${fight.clip}`, "Watch clip", "pvp-clip"));
+      } else {
+        const reason = fight.clipReason || "No recording captured";
+        const pending = /rendering|waiting/i.test(reason);
+        const tag = make("span", pending ? "pvp-clip-reason pending" : "pvp-clip-reason missing", reason);
+        tag.title = reason;
+        clipCell.append(tag);
+      }
       row.append(clipCell);
       tbody.append(row);
     }
     table.append(thead, tbody);
     wrap.append(table);
-    section.replaceChildren(head, wrap);
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const missingRecent = fitting.filter((f) => !f.clip && f.fought >= cutoff && !/rendering|waiting/i.test(f.clipReason || ""));
+    const children = [head];
+    if (missingRecent.length > 0) {
+      const alert = make("p", "pvp-missing-alert");
+      alert.setAttribute("role", "status");
+      const sample = missingRecent[0];
+      const why = sample.clipReason || "No recording captured";
+      alert.textContent = `${count(missingRecent.length, "recent fight")} missing a clip — latest: ${sample.name} (${why})`;
+      children.push(alert);
+    }
+    children.push(wrap);
+    section.replaceChildren(...children);
     if (fitting.length > pvpChosen.shown) {
       const more = make("button", "more", `Show more (${fitting.length - pvpChosen.shown})`);
       more.type = "button";
