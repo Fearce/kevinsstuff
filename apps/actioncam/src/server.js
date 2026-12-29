@@ -137,13 +137,17 @@ function cleanShow(show) {
       ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
       // A lane that is let in, but has nothing to show now, and why.
       ...(text(lane.away) && { away: text(lane.away, 40) }),
+      // Optional bot build & auto-update state, omitted when absent.
+      ...(text(lane.build, 24) && { build: text(lane.build, 24) }),
+      ...(text(lane.updateState, 40) && { updateState: text(lane.updateState, 40) }),
+      ...(text(lane.updateDetail, 120) && { updateDetail: text(lane.updateDetail, 120) }),
     })),
   };
 }
 
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
-  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null, pvp = null,
+  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null, releases = null, pvp = null,
   votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, mp4ChunkBytes = MP4_CHUNK_BYTES, log = () => {},
 }) {
   const files = loadFiles(publicDir);
@@ -265,10 +269,58 @@ export function createCamServer({
     }
   }
 
+  /** The PC uploads a signed bot release bundle in chunks and atomically publishes `latest.json`. */
+  async function takeRelease(req, res, path, query) {
+    if (!releases) throw new HttpError(404, "not found");
+    if (path === "releases" && req.method === "GET") return json(res, 200, { latest: releases.latest, builds: releases.list });
+    const [, build, what] = /^releases\/([0-9a-f]{8,64})\/(bundle|publish)$/.exec(path) ?? [];
+    if (!build) throw new HttpError(404, "not found");
+    if (what === "bundle" && req.method === "GET") return json(res, 200, { size: await releases.bundleSize(build) });
+    if (req.method !== "POST") throw new HttpError(404, "not found");
+    if (what === "bundle") {
+      const size = await releases.add(build, Number(query.get("at")), await readBody(req, MAX_PIECE));
+      if (size === null) throw new HttpError(400, "bad release chunk");
+      if (size < 0) throw new HttpError(413, "bundle too large");
+      return json(res, 200, { size });
+    }
+    const manifest = await readJson(req, MAX_ABOUT);
+    if (manifest?.build !== build) throw new HttpError(400, "wrong build");
+    const done = await releases.publish(manifest);
+    return done.ok ? json(res, 200, { manifest: done.manifest }) : json(res, 422, { error: done.error });
+  }
+
+  /** Signed bot releases over HTTPS without secrets: bots verify Ed25519 signature + SHA-256 locally. */
+  async function serveRelease(req, res, name) {
+    if (!releases || (req.method !== "GET" && req.method !== "HEAD")) throw new HttpError(404, "not found");
+    if (name === "latest.json") {
+      const raw = releases.latestRaw;
+      if (!raw) throw new HttpError(404, "no release yet");
+      return send(res, 200, raw, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    }
+    const path = releases.file(name);
+    if (!path) throw new HttpError(404, "no such release");
+    const { size } = await stat(path);
+    const part = range(req.headers.range, size);
+    const headers = { ...HEADERS, "Content-Type": "application/zip", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400" };
+    if (part === false) {
+      res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` });
+      return res.end();
+    }
+    const from = part ? part.from : 0;
+    const to = part ? part.to : size - 1;
+    res.writeHead(part ? 206 : 200, { ...headers, "Content-Length": to - from + 1, ...(part ? { "Content-Range": `bytes ${from}-${to}/${size}` } : {}) });
+    if (req.method === "HEAD") return res.end();
+    const streamOut = createReadStream(path, { start: from, end: to, highWaterMark: 256 * 1024 });
+    res.on("close", () => streamOut.destroy());
+    streamOut.on("error", () => res.destroy());
+    streamOut.pipe(res);
+  }
+
   async function ingest(req, res, path, query) {
     if (!isPc(req.headers.authorization)) throw new HttpError(401, "no");
     if (req.method === "GET" && path === "wanted") return wanted(res, query.get("known") === "1");
     if (/^(?:clips|montages)(?:\/|$)/.test(path)) return takeVideo(req, res, path, query);
+    if (/^releases(?:\/|$)/.test(path)) return takeRelease(req, res, path, query);
     if (path.startsWith("comments")) return handComments(req, res, path);
     if (req.method !== "POST") throw new HttpError(404, "not found");
     pc.seen = now();
@@ -386,6 +438,7 @@ export function createCamServer({
     if (!url.pathname.startsWith(`${base}/`)) throw new HttpError(404, "not found");
     const path = url.pathname.slice(base.length + 1);
     if (path === "health") return json(res, 200, { ok: true, release });
+    if (path.startsWith("releases/")) return serveRelease(req, res, path.slice(9));
     if (path.startsWith("ingest/")) return ingest(req, res, path.slice(7), url.searchParams);
     const posts = req.method === "POST";
     if (path === "login") return posts ? login(req, res) : send(res, 303, "", { Location: `${base}/` });

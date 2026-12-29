@@ -75,13 +75,27 @@
     if (node.textContent !== text) node.textContent = text;
   }
 
+  function updateTag(lane) {
+    if (!lane.build && !lane.updateState) return "";
+    const parts = [];
+    if (lane.build) parts.push(lane.build);
+    if (lane.updateState && lane.updateState !== "current") {
+      parts.push(lane.updateDetail ? `${lane.updateState}: ${lane.updateDetail}` : lane.updateState);
+    } else if (lane.updateState === "current" && lane.build) {
+      parts.push("current");
+    }
+    return parts.join(" · ");
+  }
+
   function laneFacts(lane) {
-    if (lane.away) return [lane.level && `L${lane.level}`, lane.away].filter(Boolean).join(" · ");
+    const upd = updateTag(lane);
+    if (lane.away) return [lane.level && `L${lane.level}`, lane.away, upd].filter(Boolean).join(" · ");
     const showXp = lane.xpHour !== null && (lane.xpHour > 0 || (lane.level ?? 0) > 1);
     return [
       lane.level && `L${lane.level}`,
       showXp && `${short(lane.xpHour)} XP/h`,
       lane.copperHour !== null && `${coins(lane.copperHour)}/h`,
+      upd,
     ].filter(Boolean).join(" · ");
   }
 
