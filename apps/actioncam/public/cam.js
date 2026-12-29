@@ -22,6 +22,12 @@
   let unseen = null;
   let startingSince = null;
   let timer = null;
+  let lastPlayTime = -1;
+  let lastProgressAt = 0;
+  let nudgedAt = 0;
+  let mediaErrors = 0;
+  let lastMediaErrorAt = 0;
+  let stallWatch = null;
 
   const soundWrap = at("sound-wrap");
   const soundButton = at("sound");
@@ -79,16 +85,83 @@
   const native = () => !window.Hls?.isSupported() && video.canPlayType("application/vnd.apple.mpegurl") !== "";
   const attached = () => hls !== null || video.hasAttribute("src");
 
+  function jumpLiveEdge() {
+    if (hls && Number.isFinite(hls.liveSyncPosition) && hls.liveSyncPosition > 0) {
+      video.currentTime = hls.liveSyncPosition;
+      hls.startLoad();
+    } else if (video.buffered.length > 0) {
+      const end = video.buffered.end(video.buffered.length - 1);
+      if (Number.isFinite(end) && end > 1.5) video.currentTime = Math.max(0, end - 1.5);
+    }
+    video.play().catch(() => {});
+  }
+
+  function startStallWatch() {
+    clearInterval(stallWatch);
+    lastPlayTime = video.currentTime;
+    lastProgressAt = Date.now();
+    nudgedAt = 0;
+    stallWatch = setInterval(() => {
+      if (!attached() || document.hidden || video.paused || body.dataset.phase === "paused" || body.dataset.phase === "blocked") {
+        lastProgressAt = Date.now();
+        return;
+      }
+      const now = Date.now();
+      if (video.currentTime !== lastPlayTime) {
+        lastPlayTime = video.currentTime;
+        lastProgressAt = now;
+        nudgedAt = 0;
+        return;
+      }
+      const stuckMs = now - lastProgressAt;
+      if (stuckMs >= 9_000) {
+        restart();
+        clearTimeout(timer);
+        timer = setTimeout(ask, 250);
+      } else if (stuckMs >= 4_500 && now - nudgedAt >= 4_500) {
+        nudgedAt = now;
+        jumpLiveEdge();
+      }
+    }, 1500);
+  }
+
   function attach() {
     if (attached()) return;
+    mediaErrors = 0;
+    lastMediaErrorAt = 0;
     if (native()) {
       video.src = "live/index.m3u8";
     } else {
-      hls = new window.Hls({ liveSyncDuration: 3, liveMaxLatencyDuration: 10, maxLiveSyncPlaybackRate: 1.08, backBufferLength: 8, maxBufferLength: 12, manifestLoadingMaxRetry: 2 });
+      hls = new window.Hls({
+        liveSyncDuration: 4,
+        liveMaxLatencyDuration: 14,
+        maxLiveSyncPlaybackRate: 1.08,
+        backBufferLength: 10,
+        maxBufferLength: 16,
+        manifestLoadingMaxRetry: 4,
+        levelLoadingMaxRetry: 4,
+        fragLoadingMaxRetry: 4,
+      });
       hls.on(window.Hls.Events.ERROR, (_, problem) => {
-        if (!problem.fatal) return;
-        if (problem.type === window.Hls.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
-        else restart();
+        if (!problem.fatal) {
+          if (problem.details === "bufferStalledError" && Date.now() - nudgedAt >= 4_000) {
+            nudgedAt = Date.now();
+            jumpLiveEdge();
+          }
+          return;
+        }
+        if (problem.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+          const now = Date.now();
+          mediaErrors = now - lastMediaErrorAt < 15_000 ? mediaErrors + 1 : 1;
+          lastMediaErrorAt = now;
+          if (mediaErrors === 1) hls?.recoverMediaError();
+          else if (mediaErrors === 2) { hls?.swapAudioCodec(); hls?.recoverMediaError(); }
+          else { restart(); clearTimeout(timer); timer = setTimeout(ask, 250); }
+        } else {
+          restart();
+          clearTimeout(timer);
+          timer = setTimeout(ask, 250);
+        }
       });
       hls.on(window.Hls.Events.BUFFER_CODECS, (_, codecs) => {
         hasAudio = Boolean(codecs?.audio);
@@ -97,6 +170,7 @@
       hls.loadSource("live/index.m3u8");
       hls.attachMedia(video);
     }
+    startStallWatch();
     video.muted = !wantsSound;
     syncSoundUi();
     video.play().catch((error) => {
@@ -111,6 +185,8 @@
   }
 
   function detach() {
+    clearInterval(stallWatch);
+    stallWatch = null;
     hls?.destroy();
     hls = null;
     hasAudio = false;
@@ -193,7 +269,14 @@
       syncSoundUi();
     }
   });
-  video.addEventListener("playing", () => show("live"));
+  video.addEventListener("playing", () => { lastProgressAt = Date.now(); show("live"); });
+  video.addEventListener("timeupdate", () => {
+    if (video.currentTime !== lastPlayTime) {
+      lastPlayTime = video.currentTime;
+      lastProgressAt = Date.now();
+      nudgedAt = 0;
+    }
+  });
   video.addEventListener("ended", restart);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) return resume();

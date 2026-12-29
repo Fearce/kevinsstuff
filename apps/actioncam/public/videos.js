@@ -321,20 +321,40 @@
     film.src = `${number}.mp4`;
     let stallTimer = null;
     let lastNudge = 0;
-    const clearStall = () => { clearTimeout(stallTimer); stallTimer = null; };
+    let stallCount = 0;
+    const clearStall = () => { clearTimeout(stallTimer); stallTimer = null; stallCount = 0; };
     const armStall = () => {
       if (stallTimer || film.paused || film.ended) return;
       stallTimer = setTimeout(() => {
         stallTimer = null;
-        if (film.paused || film.ended || film.readyState >= 3 || Date.now() - lastNudge < 8000) return;
+        if (film.paused || film.ended || film.readyState >= 3 || Date.now() - lastNudge < 6000) return;
         lastNudge = Date.now();
-        film.currentTime = film.currentTime;
-        film.play().catch(() => {});
+        stallCount += 1;
+        if (stallCount === 1 && film.readyState >= 2) {
+          film.currentTime = film.currentTime;
+          film.play().catch(() => {});
+        } else if (stallCount <= 3) {
+          const atTime = film.currentTime;
+          film.load();
+          const resume = () => {
+            if (atTime > 0.5 && Number.isFinite(film.duration)) film.currentTime = Math.min(atTime, Math.max(0, film.duration - 0.5));
+            film.play().catch(() => {});
+          };
+          if (film.readyState >= 1) resume();
+          else film.addEventListener("loadedmetadata", resume, { once: true });
+        }
       }, 4000);
     };
     film.addEventListener("waiting", armStall);
     film.addEventListener("stalled", armStall);
-    for (const ok of ["playing", "canplay", "timeupdate", "pause", "ended"]) film.addEventListener(ok, clearStall);
+    for (const ok of ["playing", "canplay", "pause", "ended"]) film.addEventListener(ok, clearStall);
+    let lastFilmTime = -1;
+    film.addEventListener("timeupdate", () => {
+      if (film.currentTime !== lastFilmTime) {
+        lastFilmTime = film.currentTime;
+        clearStall();
+      }
+    });
     const unmute = at("unmute");
     if (unmute && kind === "montages") {
       const hasAudio = () => Boolean(film.audioTracks?.length > 0 || film.mozHasAudio || film.webkitAudioDecodedByteCount > 0);
