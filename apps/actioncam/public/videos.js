@@ -56,6 +56,7 @@
     picture.src = `${kind}/${video.number}.jpg`;
     picture.alt = "";
     picture.loading = "lazy";
+    picture.decoding = "async";
     picture.width = 960;
     picture.height = 540;
     cover.append(picture, make("span", "length", clock(video.seconds)));
@@ -290,7 +291,7 @@
       return fact;
     }));
     const uses = montages.flatMap((montage) => montage.fights.filter((fight) => fight.clip === clip.number).map((fight) => link(`../montages/${montage.number}#t=${fight.at}`, `montage ${montage.number}`)));
-    at("used").replaceChildren("Also in ", ...uses);
+    at("used").replaceChildren("Also in ", ...uses.flatMap((a, i) => (i ? [", ", a] : [a])));
     at("used").hidden = uses.length === 0;
     const sorted = [...clips].sort((a, b) => a.fought - b.fought);
     const here = sorted.findIndex((one) => one.number === clip.number);

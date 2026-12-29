@@ -117,7 +117,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 [data-class="warrior"] { --cls: #cc9e70; }
 
 /* The cast and the votes */
-.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(336px, 100%), 1fr)); gap: 8px; padding: 10px 0 0; list-style: none; }
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(356px, 100%), 1fr)); gap: 8px; padding: 10px 0 0; list-style: none; }
 .cast li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; padding: 7px 8px 7px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; transition: border-color .15s, background .15s; }
 .cast li:not(.away):hover { border-color: var(--line-hi); background: var(--panel-hi); }
 .cast li::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--cls, rgb(255 255 255 / .16)); opacity: .78; transition: background .25s, opacity .25s; }
@@ -235,8 +235,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .videos h2 { font-size: 32px; }
 .videos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px 20px; margin-top: 18px; padding: 0; list-style: none; }
 .videos li a { display: block; text-decoration: none; }
-.cover { position: relative; display: block; margin-bottom: 9px; border-radius: 7px; overflow: hidden; background: var(--panel); box-shadow: 0 4px 16px rgb(0 0 0 / .32); }
-.cover img { display: block; width: 100%; height: auto; transition: transform .25s ease; }
+.cover { position: relative; display: block; aspect-ratio: 16 / 9; margin-bottom: 9px; border-radius: 7px; overflow: hidden; background: var(--panel); box-shadow: 0 4px 16px rgb(0 0 0 / .32); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 .cover::after { content: ""; position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / .1); border-radius: 7px; transition: border-color .15s, box-shadow .15s; }
 .videos a:hover .cover img { transform: scale(1.025); }
 .videos a:hover .cover::after { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
@@ -317,10 +317,11 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .sound-hint { left: 8px; bottom: 8px; padding: 5px 10px; font-size: 16px; }
   .sound-wrap:hover input[type="range"], .sound-wrap:focus-within input[type="range"] { width: 58px; }
   .stage { padding: 0; }
-  .stage header { gap: 10px; padding: 0 14px; margin-bottom: 0; font-size: 19px; }
-  .stage h1 { font-size: 24px; }
+  .stage header { gap: 8px; padding: 0 12px; margin-bottom: 0; font-size: 18px; }
+  .stage h1 { font-size: 22px; }
+  .live { padding: 2px 7px; gap: 5px; font-size: 15px; }
   .stage:not(.reel) .viewers { display: none; }
-  .quiet { padding: 6px 8px; }
+  .quiet { padding: 5px 7px; }
   .screen { border-radius: 0; box-shadow: none; }
   .cast { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px 0; }
   .ballot { padding: 8px 14px 18px; }
@@ -344,7 +345,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .pvp-wrap { overflow-x: visible; background: transparent; border: 0; border-radius: 0; }
   .pvp-table, .pvp-table tbody { display: block; width: 100%; }
   .pvp-table thead { display: none; }
-  .pvp-table tbody tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "char result" "opp opp" "meta action"; gap: 4px 10px; align-items: center; padding: 11px 12px; margin-bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .pvp-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "char result" "opp opp" "zone action" "when action"; gap: 4px 10px; align-items: center; padding: 11px 12px; margin-bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
   .pvp-table tbody tr.won { border-left: 3px solid var(--gold); }
   .pvp-table tbody tr.lost { border-left: 3px solid var(--blood); }
   .pvp-table tbody tr:last-child { margin-bottom: 0; }
@@ -355,18 +356,15 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .pvp-table td.pvp-result { grid-area: result; justify-self: end; }
   .pvp-table td.pvp-opp { grid-area: opp; font-size: 19px; color: var(--bone); }
   .pvp-table td.pvp-opp::before { content: "vs "; color: var(--dim); }
-  .pvp-table td.pvp-zone { grid-area: meta; font-size: 16px; }
-  .pvp-table td.pvp-when { grid-area: meta; font-size: 16px; color: var(--dim); margin-top: 2px; }
-  .pvp-table td.pvp-zone, .pvp-table td.pvp-when { display: inline; }
-  .pvp-table td.pvp-when::before { content: " · "; color: var(--dim); }
+  .pvp-table td.pvp-zone { grid-area: zone; font-size: 17px; color: var(--ash); }
+  .pvp-table td.pvp-when { grid-area: when; font-size: 16px; color: var(--dim); }
   .pvp-table td.pvp-action { grid-area: action; justify-self: end; }
   .pvp-table td.pvp-action .pvp-none { display: none; }
-  /* Place zone and timestamp cleanly on separate sub-columns in row 3 on mobile */
-  .pvp-table tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "char result" "opp opp" "zone action" "when action"; }
-  .pvp-table td.pvp-zone { grid-area: zone; display: block; font-size: 17px; color: var(--ash); }
-  .pvp-table td.pvp-when { grid-area: when; display: block; margin-top: 0; font-size: 16px; color: var(--dim); }
-  .pvp-table td.pvp-when::before { content: none; }
   .pvp-clip { padding: 4px 12px 5px; font-size: 18px; }
+}
+@media (max-width: 375px) {
+  .stage header { gap: 6px; padding: 0 10px; font-size: 17px; }
+  .stage h1 { font-size: 20px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .stage header, .cast, .ballot, .videos, .fights, .clip, .acts { display: none; }

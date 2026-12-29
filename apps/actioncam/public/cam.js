@@ -247,7 +247,7 @@
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "Escape") return window.camSide.open ? window.camSide.close() : fill(false);
     if (/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
-    const does = { f: fullScreen, w: () => fill(), c: window.camSide.toggle, m: () => setSound(video.muted || video.volume === 0) }[event.key.toLowerCase()];
+    const does = { f: fullScreen, w: () => fill(), c: window.camSide.toggle, m: () => hasAudio && setSound(video.muted || video.volume === 0) }[event.key.toLowerCase()];
     if (!does) return;
     event.preventDefault();
     does();
