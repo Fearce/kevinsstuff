@@ -128,6 +128,22 @@
     ].filter(Boolean).join(" · ");
   }
 
+  const CLASS_RE = /\b(Warrior|Paladin|Hunter|Rogue|Priest|Shaman|Mage|Warlock|Druid)\b/gi;
+  function appendColoredText(parent, text) {
+    const str = String(text ?? "");
+    let last = 0;
+    CLASS_RE.lastIndex = 0;
+    let m;
+    while ((m = CLASS_RE.exec(str)) !== null) {
+      if (m.index > last) parent.append(document.createTextNode(str.slice(last, m.index)));
+      const span = make("span", "cls-name", m[0]);
+      span.dataset.class = m[0].toLowerCase();
+      parent.append(span);
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) parent.append(document.createTextNode(str.slice(last)));
+  }
+
   function drawPvpBar(lanes) {
     const bar = at("pvp-live");
     if (!bar) return;
@@ -147,7 +163,10 @@
       const desc = make("span", "pvp-live-text");
       const who = make("strong", "", lane.name);
       desc.append(who);
-      if (lane.pvpEnemy) desc.append(document.createTextNode(` vs ${lane.pvpEnemy}`));
+      if (lane.pvpEnemy) {
+        desc.append(document.createTextNode(" vs "));
+        appendColoredText(desc, lane.pvpEnemy);
+      }
       wrap.append(badge, desc);
       if (!onAir || otherVote) {
         const jump = make("button", "pvp-jump-btn", otherVote ? "Jump to PvP" : "Watch PvP");
@@ -269,7 +288,8 @@
     list.append(renderStepRow(lastInfo.label, lastInfo.cls, lastStep));
     const nowLabel = plan.now?.status === "errand" ? "ERRAND" : "NOW";
     const nowClass = plan.now?.status === "errand" ? "is-errand" : "is-now";
-    list.append(renderStepRow(nowLabel, nowClass, plan.now, { highlight: true, why: plan.why }));
+    const distinctWhy = plan.why && plan.why.trim().toLowerCase() !== (plan.now?.title ?? "").trim().toLowerCase() ? plan.why : "";
+    list.append(renderStepRow(nowLabel, nowClass, plan.now, { highlight: true, why: distinctWhy }));
     const next0 = plan.next?.[0] || { title: "Not decided yet", status: "unknown" };
     const next1 = plan.next?.[1] || { title: "Not decided yet", status: "unknown" };
     list.append(renderStepRow("NEXT", next0.status === "unknown" ? "is-empty" : "is-next", next0));
@@ -277,9 +297,10 @@
 
     const nodes = [top, list];
 
-    // Brief inline change notice when the plan recently changed (skip, give_up, repeat, errand, switch).
+    // Brief inline change notice only when the plan recently pivoted (skip, give_up, repeat, errand, switch) —
+    // normal `done` completions are already shown in Row 1 (`DONE ✓`).
     const changes = plan.changes ?? [];
-    const latestChange = changes.find((c) => c.tag !== "done" && c.reason) || changes[0];
+    const latestChange = changes.find((c) => c.tag !== "done" && c.reason);
     if (latestChange && latestChange.reason) {
       const note = make("p", "plan-change-note");
       note.append(

@@ -185,7 +185,7 @@ function cleanShow(show) {
         ...(text(lane.objectives, 40) && { objectives: text(lane.objectives, 40) }),
         ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
         ...(lane.pvp === true && { pvp: true }),
-        ...(text(lane.pvpEnemy, 60) && { pvpEnemy: text(lane.pvpEnemy, 60) }),
+        ...(text(lane.pvpEnemy, 140) && { pvpEnemy: text(lane.pvpEnemy, 140) }),
         // A lane that is let in, but has nothing to show now, and why.
         ...(text(lane.away) && { away: text(lane.away, 40) }),
         // Optional bot build & auto-update state, omitted when absent.

@@ -24,7 +24,7 @@ export function cleanFight(entry) {
     level: Math.round(num(entry.level)),
     zone: text(entry.zone, 60),
     outcome,
-    opponent: text(entry.opponent, 80) || "enemy player",
+    opponent: text(entry.opponent, 140) || "enemy player",
     partPct: Number.isFinite(partRaw) && partRaw >= 0 ? Math.round(partRaw) : null,
     clip,
     ...(clipReason ? { clipReason } : {}),

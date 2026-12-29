@@ -53,7 +53,23 @@
     return box;
   }
 
-  function card(kind, video, title, facts) {
+  const CLASS_RE = /\b(Warrior|Paladin|Hunter|Rogue|Priest|Shaman|Mage|Warlock|Druid)\b/gi;
+  function appendColoredText(parent, text) {
+    const str = String(text ?? "");
+    let last = 0;
+    CLASS_RE.lastIndex = 0;
+    let m;
+    while ((m = CLASS_RE.exec(str)) !== null) {
+      if (m.index > last) parent.append(document.createTextNode(str.slice(last, m.index)));
+      const span = make("span", "cls-name", m[0]);
+      span.dataset.class = m[0].toLowerCase();
+      parent.append(span);
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) parent.append(document.createTextNode(str.slice(last)));
+  }
+
+  function card(kind, video, title, facts, { colorClasses = false } = {}) {
     const item = make("li");
     const go = link(`${kind}/${video.number}`);
     const cover = make("span", "cover");
@@ -65,13 +81,16 @@
     picture.width = 960;
     picture.height = 540;
     cover.append(picture, make("span", "length", clock(video.seconds)));
-    go.append(cover, make("strong", "", title), make("span", "facts", facts));
+    const titleEl = make("strong");
+    if (colorClasses) appendColoredText(titleEl, title);
+    else titleEl.textContent = title;
+    go.append(cover, titleEl, make("span", "facts", facts));
     item.append(go);
     return item;
   }
 
   const montageCard = (montage) => card("montages", montage, `Montage ${montage.number}`, `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`);
-  const clipCard = (clip) => card("clips", clip, `${clip.name} ${beats(clip)}`, [outcome(clip), `Lane ${clip.lane}`, clip.zone, day(clip.fought)].filter(Boolean).join(" · "));
+  const clipCard = (clip) => card("clips", clip, `${clip.name} ${beats(clip)}`, [outcome(clip), `Lane ${clip.lane}`, clip.zone, day(clip.fought)].filter(Boolean).join(" · "), { colorClasses: true });
 
   function grid(cards) {
     const list = make("ul");
@@ -187,7 +206,8 @@
       const meta = [fight.level ? `L${fight.level}` : "", fight.class, fight.lane ? `Lane ${fight.lane}` : ""].filter(Boolean).join(" · ");
       if (meta) who.append(make("span", "pvp-meta", ` ${meta}`));
       row.append(who);
-      const opp = make("td", "pvp-opp", fight.opponent);
+      const opp = make("td", "pvp-opp");
+      appendColoredText(opp, fight.opponent);
       row.append(opp);
       const badgeCell = make("td", "pvp-result");
       badgeCell.append(make("span", `pvp-badge ${fight.outcome}`, fight.outcome === "won" ? "Won" : "Lost"));
@@ -280,7 +300,9 @@
       button.type = "button";
       const who = make("span", "who-line");
       who.append(make("strong", "", fight.name || fight.class), make("span", "lvl", `L${fight.level} ${fight.class}`));
-      button.append(make("time", "", clock(fight.at)), who, make("span", "beaten", beats(fight)));
+      const beatenEl = make("span", "beaten");
+      appendColoredText(beatenEl, beats(fight));
+      button.append(make("time", "", clock(fight.at)), who, beatenEl);
       button.addEventListener("click", () => { film.currentTime = fight.at; film.play().catch(() => {}); });
       row.append(button);
       if (known.has(fight.clip)) {
@@ -303,7 +325,9 @@
   function clipPage(clip, { montages, clips }) {
     at("title").textContent = "Fight clip";
     at("about").textContent = `${clip.name} · ${day(clip.fought)}`;
-    at("fight").textContent = `${clip.name} ${beats(clip)}`;
+    const fightHeading = at("fight");
+    fightHeading.replaceChildren(document.createTextNode(`${clip.name} `));
+    appendColoredText(fightHeading, beats(clip));
     if (clip.class) at("clip").dataset.class = clip.class.toLowerCase();
     const facts = [
       ["Character", `Level ${clip.level} ${clip.class}`], ["Lane", clip.lane], ["Zone", clip.zone], ["Outcome", outcome(clip)],
