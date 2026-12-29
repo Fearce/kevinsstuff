@@ -59,7 +59,9 @@
     const fight = make("span", "combat-dot");
     fight.title = "In combat";
     fight.setAttribute("aria-label", "In combat");
-    who.append(name, make("span", "lane", id), fight);
+    const build = make("span", "build");
+    build.hidden = true;
+    who.append(name, make("span", "lane", id), build, fight);
     const under = make("div", "under");
     under.append(live, facts);
     words.append(who, under);
@@ -68,34 +70,41 @@
     const faces = make("span", "faces");
     faces.append(race, cls);
     node.append(faces, words, button);
-    return { node, name, facts, button, fight, race, cls };
+    return { node, name, facts, button, fight, build, race, cls };
   }
 
   function set(node, text) {
     if (node.textContent !== text) node.textContent = text;
   }
 
-  function updateTag(lane) {
-    if (!lane.build && !lane.updateState) return "";
-    const parts = [];
-    if (lane.build) parts.push(lane.build);
-    if (lane.updateState && lane.updateState !== "current") {
-      parts.push(lane.updateDetail ? `${lane.updateState}: ${lane.updateDetail}` : lane.updateState);
-    } else if (lane.updateState === "current" && lane.build) {
-      parts.push("current");
-    }
-    return parts.join(" · ");
+  function shortBuild(build) {
+    if (!build) return "";
+    return /^[0-9a-f]{8,}$/i.test(build) ? build.slice(0, 7) : build;
+  }
+
+  function drawBuild(node, lane) {
+    const label = shortBuild(lane.build);
+    const state = lane.updateState || "";
+    const active = state && state !== "current";
+    const text = [label, active && state].filter(Boolean).join(" · ");
+    node.hidden = !text;
+    if (!text) return;
+    set(node, text);
+    const tip = [
+      lane.build && `Build ${lane.build}`,
+      state && (lane.updateDetail ? `${state}: ${lane.updateDetail}` : state),
+    ].filter(Boolean).join(" · ");
+    if (node.title !== tip) node.title = tip;
+    node.dataset.state = !active ? (state === "current" ? "ok" : "") : /fail|err|bad|crash/i.test(state) ? "bad" : "busy";
   }
 
   function laneFacts(lane) {
-    const upd = updateTag(lane);
-    if (lane.away) return [lane.level && `L${lane.level}`, lane.away, upd].filter(Boolean).join(" · ");
+    if (lane.away) return [lane.level && `L${lane.level}`, lane.away].filter(Boolean).join(" · ");
     const showXp = lane.xpHour !== null && (lane.xpHour > 0 || (lane.level ?? 0) > 1);
     return [
       lane.level && `L${lane.level}`,
       showXp && `${short(lane.xpHour)} XP/h`,
       lane.copperHour !== null && `${coins(lane.copperHour)}/h`,
-      upd,
     ].filter(Boolean).join(" · ");
   }
 
@@ -105,7 +114,7 @@
     for (const [id, { node }] of rows) if (!lanes.some((lane) => lane.id === id)) { node.remove(); rows.delete(id); }
     lanes.forEach((lane, place) => {
       if (!rows.has(lane.id)) rows.set(lane.id, row(lane.id));
-      const { node, name, facts, button, fight, race, cls } = rows.get(lane.id);
+      const { node, name, facts, button, fight, build, race, cls } = rows.get(lane.id);
       const on = show.shown === lane.id;
       const own = mine?.lane === lane.id;
       const count = votes[lane.id] ?? 0;
@@ -116,6 +125,7 @@
       node.classList.toggle("away", Boolean(lane.away));
       node.classList.toggle("in-combat", Boolean(lane.combat && !lane.away));
       fight.hidden = !(lane.combat && !lane.away);
+      drawBuild(build, lane);
       button.hidden = Boolean(lane.away);
       set(facts, laneFacts(lane));
       node.classList.toggle("on", on);

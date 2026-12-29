@@ -138,6 +138,12 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast strong, .cast .facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cast strong { font-size: 19px; }
 .cast .lane { flex: none; padding: 0 5px; font-size: 13px; font-weight: 700; color: var(--ash); background: rgb(255 255 255 / .06); border-radius: 3px; }
+.cast .build { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ash); background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .07); border-radius: 3px; font-variant-numeric: tabular-nums; }
+.cast .build[data-state="ok"] { color: #8ad6a6; background: rgb(74 201 124 / .09); border-color: rgb(74 201 124 / .22); }
+.cast .build[data-state="busy"] { color: var(--gold); background: rgb(255 204 92 / .12); border-color: rgb(255 204 92 / .3); }
+.cast .build[data-state="bad"] { color: #ff9c94; background: var(--blood-soft); border-color: rgb(224 72 63 / .36); }
+.cast .build[hidden] { display: none; }
+.cast .away .build { opacity: .52; }
 .cast .combat-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgb(255 204 92 / .7); }
 .cast .away strong, .cast .away .facts { opacity: .52; }
 .cast .now { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 5px 1px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #ff9c94; background: var(--blood-soft); border-radius: 3px; }
