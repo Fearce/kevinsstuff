@@ -563,3 +563,55 @@ test("live PvP flags reach the page and PC ingest can delete retired montages", 
   const { montages } = await (await get("/montages.json", { headers: { cookie } })).json();
   assert.ok(!montages.some((m) => m.number === 7));
 });
+
+test("structured 4-row character plan, change history, and buildReason reach the page", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  await upload("status", JSON.stringify({
+    show: {
+      shown: "B",
+      lanes: [
+        {
+          id: "B",
+          name: "Dæmon Kevin",
+          class: "Warlock",
+          level: 34,
+          quests: "24 active",
+          objectives: "18 / 92",
+          build: "v234",
+          plan: {
+            route: "Stranglethorn Vale (30-34)",
+            why: "Best XP route for the next hour (~18,500 XP/h)",
+            why_code: "best round",
+            last: { action: "Turn in", quest_id: 897, title: "The Harvester", place: "The Barrens", progress: "+1,550 XP", status: "done" },
+            now: { action: "Kill", quest_id: 893, title: "Weapons of Choice", place: "Stranglethorn Vale", progress: "8/10", status: "now" },
+            next: [
+              { action: "Accept", quest_id: 903, title: "Prowlers of the Barrens", place: "The Barrens", progress: "", status: "next" },
+              { action: "", title: "Not decided yet", place: "", progress: "", status: "unknown" },
+            ],
+            more: [{ action: "Turn in", quest_id: 905, title: "The Angry Scytheclaws", place: "The Barrens", progress: "Ready", status: "then" }],
+            changes: [{ at_ms: 1798495590000, tag: "skip", what: "Lost in Battle", reason: "set aside after 3 deaths" }],
+          },
+        },
+        {
+          id: "M-1",
+          name: "Sable Ashlock",
+          class: "Rogue",
+          level: 15,
+          buildReason: "No version reported — remote sender is older than action-cam-sender-10",
+        },
+      ],
+    },
+  }));
+  const state = await (await get(`/state?tab=${TAB}`, { headers: { cookie } })).json();
+  const b = state.show.lanes.find((l) => l.id === "B");
+  assert.equal(b.plan.route, "Stranglethorn Vale (30-34)");
+  assert.equal(b.plan.whyCode, "best round");
+  assert.equal(b.plan.last.status, "done");
+  assert.equal(b.plan.now.progress, "8/10");
+  assert.equal(b.plan.next.length, 2);
+  assert.equal(b.plan.next[1].title, "Not decided yet");
+  assert.equal(b.plan.more.length, 1);
+  assert.equal(b.plan.changes[0].tag, "skip");
+  const m1 = state.show.lanes.find((l) => l.id === "M-1");
+  assert.match(m1.buildReason, /action-cam-sender-10/);
+});

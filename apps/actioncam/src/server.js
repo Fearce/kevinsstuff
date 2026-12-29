@@ -15,7 +15,7 @@ import { Votes } from "./votes.js";
 
 const MAX_FORM = 2_000;
 const MAX_NOTE = 8_000;
-const MAX_STATUS = 20_000;
+const MAX_STATUS = 100_000;
 const MAX_PIECE = 6_000_000;
 const MAX_ABOUT = 200_000;
 /** Cap open-ended MP4 byte ranges (bytes=N-) to 4 MiB so HTTP/2 & HTTP/3 proxies never stall a single 200 MB stream. */
@@ -123,28 +123,79 @@ function cleanShow(show) {
     return trimmed ? trimmed.slice(0, max) : null;
   };
   const isLane = (value) => typeof value === "string" && LANE.test(value);
+  const cleanStep = (step) => {
+    if (!step || typeof step !== "object") return null;
+    const title = text(step.title, 120);
+    if (!title) return null;
+    const qid = Number.isInteger(step.quest_id ?? step.questId) && (step.quest_id ?? step.questId) > 0 ? (step.quest_id ?? step.questId) : null;
+    return {
+      action: text(step.action, 24) ?? "",
+      ...(qid !== null && { questId: qid }),
+      title,
+      place: text(step.place, 60) ?? "",
+      progress: text(step.progress, 48) ?? "",
+      status: text(step.status, 16) ?? "",
+    };
+  };
+  const cleanChange = (row) => {
+    if (!row || typeof row !== "object") return null;
+    const what = text(row.what, 120);
+    if (!what) return null;
+    const at = Number.isFinite(row.at_ms ?? row.atMs) ? Math.round(row.at_ms ?? row.atMs) : 0;
+    return {
+      atMs: at,
+      tag: text(row.tag, 16) ?? "switch",
+      what,
+      reason: text(row.reason, 180) ?? "",
+    };
+  };
+  const cleanPlan = (plan) => {
+    if (!plan || typeof plan !== "object") return null;
+    const now = cleanStep(plan.now);
+    if (!now) return null;
+    const last = cleanStep(plan.last);
+    const next = Array.isArray(plan.next) ? plan.next.map(cleanStep).filter(Boolean).slice(0, 2) : [];
+    const more = Array.isArray(plan.more) ? plan.more.map(cleanStep).filter(Boolean).slice(0, 6) : [];
+    const changes = Array.isArray(plan.changes) ? plan.changes.map(cleanChange).filter(Boolean).slice(0, 10) : [];
+    return {
+      route: text(plan.route, 80) ?? "",
+      why: text(plan.why, 200) ?? "",
+      whyCode: text(plan.why_code ?? plan.whyCode, 48) ?? "",
+      ...(last && { last }),
+      now,
+      next,
+      ...(more.length > 0 && { more }),
+      ...(changes.length > 0 && { changes }),
+    };
+  };
   return {
     shown: isLane(show.shown) ? show.shown : null,
-    lanes: show.lanes.filter((lane) => isLane(lane?.id)).slice(0, 24).map((lane) => ({
-      id: lane.id,
-      name: String(lane.name ?? "").slice(0, 40),
-      level: number(lane.level),
-      xpHour: number(lane.xpHour),
-      copperHour: number(lane.copperHour),
-      // Optional richer fields from newer broadcasts; omitted when absent for wire compatibility.
-      ...(text(lane.class, 24) && { class: text(lane.class, 24) }),
-      ...(text(lane.race, 24) && { race: text(lane.race, 24) }),
-      ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
-      ...(lane.pvp === true && { pvp: true }),
-      ...(text(lane.pvpEnemy, 60) && { pvpEnemy: text(lane.pvpEnemy, 60) }),
-      // A lane that is let in, but has nothing to show now, and why.
-      ...(text(lane.away) && { away: text(lane.away, 40) }),
-      // Optional bot build & auto-update state, omitted when absent.
-      ...(text(lane.build, 24) && { build: text(lane.build, 24) }),
-      ...(text(lane.updateState, 40) && { updateState: text(lane.updateState, 40) }),
-      ...(text(lane.updateDetail, 120) && { updateDetail: text(lane.updateDetail, 120) }),
-      ...(text(lane.buildReason, 160) && { buildReason: text(lane.buildReason, 160) }),
-    })),
+    lanes: show.lanes.filter((lane) => isLane(lane?.id)).slice(0, 24).map((lane) => {
+      const plan = cleanPlan(lane.plan);
+      return {
+        id: lane.id,
+        name: String(lane.name ?? "").slice(0, 40),
+        level: number(lane.level),
+        xpHour: number(lane.xpHour),
+        copperHour: number(lane.copperHour),
+        // Optional richer fields from newer broadcasts; omitted when absent for wire compatibility.
+        ...(text(lane.class, 24) && { class: text(lane.class, 24) }),
+        ...(text(lane.race, 24) && { race: text(lane.race, 24) }),
+        ...(text(lane.quests, 40) && { quests: text(lane.quests, 40) }),
+        ...(text(lane.objectives, 40) && { objectives: text(lane.objectives, 40) }),
+        ...(typeof lane.combat === "boolean" && { combat: lane.combat }),
+        ...(lane.pvp === true && { pvp: true }),
+        ...(text(lane.pvpEnemy, 60) && { pvpEnemy: text(lane.pvpEnemy, 60) }),
+        // A lane that is let in, but has nothing to show now, and why.
+        ...(text(lane.away) && { away: text(lane.away, 40) }),
+        // Optional bot build & auto-update state, omitted when absent.
+        ...(text(lane.build, 24) && { build: text(lane.build, 24) }),
+        ...(text(lane.updateState, 40) && { updateState: text(lane.updateState, 40) }),
+        ...(text(lane.updateDetail, 120) && { updateDetail: text(lane.updateDetail, 120) }),
+        ...(text(lane.buildReason, 160) && { buildReason: text(lane.buildReason, 160) }),
+        ...(plan && { plan }),
+      };
+    }),
   };
 }
 

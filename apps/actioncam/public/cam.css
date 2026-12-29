@@ -175,6 +175,76 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .ballot { min-height: 1.35em; padding: 8px 2px 22px; font-size: 18px; color: var(--ash); font-variant-numeric: tabular-nums; }
 .ballot.bad { color: #ff8d84; }
 
+/* Character 4-row Plan view + 1-click expandable full plan & change history */
+.cast-info { cursor: pointer; }
+.plan-panel { margin: 2px 0 24px; padding: 14px 16px 14px; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--cls, var(--gold)); border-radius: 10px; }
+.plan-panel[hidden] { display: none; }
+.plan-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 12px; }
+.plan-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; min-width: 0; }
+.plan-heading h2 { margin: 0; font-size: 24px; letter-spacing: .02em; color: var(--bone); line-height: 1.1; }
+.plan-route { font-size: 16px; color: var(--ash); font-variant-numeric: tabular-nums; }
+.plan-tabs { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.plan-tab { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 5px; font-size: 16px; font-weight: 600; color: var(--ash); background: rgb(255 255 255 / .03); border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; transition: border-color .15s, background .15s, color .15s; }
+.plan-tab:hover { color: var(--bone); border-color: var(--line-hi); background: rgb(255 255 255 / .06); }
+.plan-tab.active { color: var(--bone); border-color: var(--cls, var(--gold)); background: rgb(255 255 255 / .09); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .05); }
+.plan-tab-lane { font-size: 12px; font-weight: 700; color: var(--dim); padding: 0 4px; background: rgb(255 255 255 / .05); border-radius: 3px; }
+.plan-tab.active .plan-tab-lane { color: var(--cls, var(--gold)); }
+.plan-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blood); box-shadow: 0 0 6px var(--blood); }
+
+.plan-rows, .plan-more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plan-row { padding: 8px 12px; background: rgb(255 255 255 / .02); border: 1px solid rgb(255 255 255 / .06); border-left: 3px solid transparent; border-radius: 7px; }
+.plan-row.is-done { border-left-color: #4ac97c; background: rgb(74 201 124 / .04); }
+.plan-row.is-skip { border-left-color: var(--gold); background: rgb(255 204 92 / .05); }
+.plan-row.is-giveup { border-left-color: var(--blood); background: rgb(224 72 63 / .06); }
+.plan-row.is-now { padding: 11px 12px; border-color: rgb(255 204 92 / .26); border-left: 3px solid var(--cls, var(--gold)); background: linear-gradient(90deg, rgb(255 204 92 / .10), rgb(255 255 255 / .03)); }
+.plan-row.is-errand { padding: 11px 12px; border-color: rgb(241 180 90 / .35); border-left: 3px solid var(--gold); background: rgb(241 180 90 / .10); }
+.plan-row.is-next { border-left-color: rgb(134 182 255 / .5); }
+.plan-row.is-then { border-left-color: rgb(255 255 255 / .14); }
+
+.plan-row-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.plan-role { flex: none; min-width: 62px; text-align: center; padding: 2px 6px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 4px; color: var(--ash); background: rgb(255 255 255 / .06); }
+.plan-role.is-done { color: #8ad6a6; background: rgb(74 201 124 / .14); }
+.plan-role.is-skip { color: var(--gold); background: rgb(255 204 92 / .14); }
+.plan-role.is-giveup { color: #ff9c94; background: var(--blood-soft); }
+.plan-role.is-now { color: var(--ink); background: var(--cls, var(--gold)); }
+.plan-role.is-errand { color: var(--ink); background: var(--gold); }
+.plan-role.is-next { color: #a7cbff; background: rgb(134 182 255 / .12); }
+
+.plan-row-body { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; line-height: 1.25; }
+.plan-action { flex: none; padding: 1px 6px; font-size: 14px; font-weight: 700; color: var(--bone); background: rgb(255 255 255 / .08); border-radius: 4px; }
+.plan-row.is-now .plan-action { background: rgb(255 255 255 / .14); }
+.plan-title { font-size: 19px; font-weight: 600; color: var(--bone); overflow-wrap: anywhere; }
+.plan-row.is-done .plan-title, .plan-row.is-then .plan-title { color: var(--ash); font-weight: 500; }
+.plan-row.is-now .plan-title { font-size: 21px; font-weight: 700; }
+.plan-place { font-size: 16px; color: var(--dim); }
+.plan-place::before { content: "· "; }
+.plan-undecided { font-size: 17px; font-style: italic; color: var(--dim); }
+.plan-progress { flex: none; padding: 2px 8px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold); background: rgb(255 204 92 / .12); border: 1px solid rgb(255 204 92 / .25); border-radius: 5px; white-space: nowrap; }
+.plan-row.is-done .plan-progress { color: #8ad6a6; background: rgb(74 201 124 / .11); border-color: rgb(74 201 124 / .24); }
+
+.plan-why { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0 71px; font-size: 16px; line-height: 1.3; color: var(--ash); }
+.plan-why-k { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+
+.plan-change-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; margin: 10px 2px 0; font-size: 15px; color: var(--ash); line-height: 1.3; }
+.plan-chg-tag { flex: none; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: .05em; border-radius: 3px; text-transform: uppercase; color: var(--bone); background: rgb(255 255 255 / .08); }
+.plan-chg-tag.tag-done { color: #8ad6a6; background: rgb(74 201 124 / .14); }
+.plan-chg-tag.tag-skip, .plan-chg-tag.tag-repeat, .plan-chg-tag.tag-errand { color: var(--gold); background: rgb(255 204 92 / .14); }
+.plan-chg-tag.tag-give_up { color: #ff9c94; background: var(--blood-soft); }
+.plan-chg-tag.tag-switch { color: #a7cbff; background: rgb(134 182 255 / .14); }
+.plan-chg-age { margin-left: auto; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.plan-foot { margin-top: 10px; }
+.plan-more-btn { padding: 5px 11px 6px; font-size: 15px; font-weight: 600; color: var(--ash); background: rgb(255 255 255 / .03); border: 1px solid var(--line-hi); border-radius: 6px; transition: border-color .15s, color .15s, background .15s; }
+.plan-more-btn:hover { color: var(--bone); border-color: var(--gold); background: var(--gold-soft); }
+
+.plan-drawer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.plan-subhead { margin: 0 0 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.plan-drawer .plan-subhead:not(:first-child) { margin-top: 14px; }
+.plan-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plan-change-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 6px 10px; background: rgb(255 255 255 / .02); border: 1px solid rgb(255 255 255 / .05); border-radius: 6px; font-size: 15px; line-height: 1.3; }
+.plan-chg-what { color: var(--bone); font-weight: 600; }
+.plan-chg-reason { color: var(--ash); }
+
 /* The whole window for the picture */
 .filled { overflow: hidden; }
 .filled header, .filled .pvp-live-bar, .filled .cast, .filled .ballot, .filled .videos { display: none; }
@@ -358,7 +428,16 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .pvp-live-item { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; }
   .pvp-live-text { flex: 1 1 180px; white-space: normal; line-height: 1.2; }
   .cast { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px 0; }
-  .ballot { padding: 8px 14px 18px; }
+  .ballot { padding: 8px 14px 14px; }
+  .plan-panel { margin: 4px 12px 18px; padding: 12px 12px 12px; }
+  .plan-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .plan-tabs::-webkit-scrollbar { display: none; }
+  .plan-row { padding: 8px 10px; }
+  .plan-row.is-now, .plan-row.is-errand { padding: 10px 10px; }
+  .plan-role { min-width: 56px; font-size: 11px; }
+  .plan-title { font-size: 18px; }
+  .plan-row.is-now .plan-title { font-size: 19px; }
+  .plan-why { margin: 6px 0 0 0; font-size: 15px; }
   .videos { padding: 20px 12px 36px; }
   .videos h2 { font-size: 28px; }
   .clip, .gone { padding-left: 14px; padding-right: 14px; }
