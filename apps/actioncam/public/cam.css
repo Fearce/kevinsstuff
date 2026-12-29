@@ -158,6 +158,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast .build[data-state="ok"] { color: #8ad6a6; background: rgb(74 201 124 / .09); border-color: rgb(74 201 124 / .22); }
 .cast .build[data-state="busy"] { color: var(--gold); background: rgb(255 204 92 / .12); border-color: rgb(255 204 92 / .3); }
 .cast .build[data-state="bad"] { color: #ff9c94; background: var(--blood-soft); border-color: rgb(224 72 63 / .36); }
+.cast .build[data-state="unknown"] { color: var(--ash); background: rgb(255 255 255 / .03); border-style: dashed; border-color: rgb(255 255 255 / .18); cursor: help; }
 .cast .build[hidden] { display: none; }
 .cast .away .build { opacity: .52; }
 .cast .combat-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgb(255 204 92 / .7); }

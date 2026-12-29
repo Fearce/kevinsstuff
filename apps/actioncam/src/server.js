@@ -143,6 +143,7 @@ function cleanShow(show) {
       ...(text(lane.build, 24) && { build: text(lane.build, 24) }),
       ...(text(lane.updateState, 40) && { updateState: text(lane.updateState, 40) }),
       ...(text(lane.updateDetail, 120) && { updateDetail: text(lane.updateDetail, 120) }),
+      ...(text(lane.buildReason, 160) && { buildReason: text(lane.buildReason, 160) }),
     })),
   };
 }

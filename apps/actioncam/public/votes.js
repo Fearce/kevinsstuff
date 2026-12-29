@@ -89,8 +89,17 @@
     const state = lane.updateState || "";
     const active = state && state !== "current";
     const text = [label, active && state].filter(Boolean).join(" · ");
-    node.hidden = !text;
-    if (!text) return;
+    if (!text) {
+      node.hidden = false;
+      set(node, "version unknown");
+      const tip = lane.buildReason || (lane.away
+        ? `Version unknown (${lane.away})`
+        : "No build version reported — lane sender may be older than action-cam-sender-10 or missing update-status.json");
+      if (node.title !== tip) node.title = tip;
+      node.dataset.state = "unknown";
+      return;
+    }
+    node.hidden = false;
     set(node, text);
     const tip = [
       lane.build && `Build ${lane.build}`,
