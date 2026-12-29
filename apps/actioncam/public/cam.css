@@ -124,7 +124,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .pvp-live-item { flex: 1 1 320px; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 12px; background: linear-gradient(90deg, rgb(224 72 63 / .18), rgb(224 72 63 / .05) 65%, var(--panel)); border: 1px solid rgb(224 72 63 / .48); border-radius: 7px; box-shadow: 0 4px 18px rgb(224 72 63 / .16); }
 .pvp-live-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px 2px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: var(--blood); border-radius: 4px; }
 .pvp-live-badge i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: beat 1.1s ease-in-out infinite; }
-.pvp-live-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; color: var(--bone); }
+.pvp-live-text { flex: 1; min-width: 0; line-height: 1.2; font-size: 19px; color: var(--bone); }
 .pvp-live-text strong { font-weight: 700; }
 .pvp-live-state { flex: none; font-size: 16px; color: #ffb4ad; white-space: nowrap; }
 .pvp-jump-btn { flex: none; height: 32px; padding: 0 13px 1px; font-size: 17px; font-weight: 700; color: #fff; background: var(--blood); border: 1px solid rgb(255 255 255 / .22); border-radius: 5px; white-space: nowrap; transition: background .15s, transform .1s; }
@@ -435,6 +435,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .plan-tabs::-webkit-scrollbar { display: none; }
   .plan-row { padding: 8px 10px; }
   .plan-row.is-now, .plan-row.is-errand { padding: 10px 10px; }
+  .plan-row-main { flex-wrap: wrap; gap: 6px 8px; }
+  .plan-progress { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .plan-role { min-width: 56px; font-size: 11px; }
   .plan-title { font-size: 18px; }
   .plan-row.is-now .plan-title { font-size: 19px; }

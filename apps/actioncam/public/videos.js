@@ -69,7 +69,7 @@
     if (last < str.length) parent.append(document.createTextNode(str.slice(last)));
   }
 
-  function card(kind, video, title, facts, { colorClasses = false } = {}) {
+  function card(kind, video, title, facts, { colorAfter = "" } = {}) {
     const item = make("li");
     const go = link(`${kind}/${video.number}`);
     const cover = make("span", "cover");
@@ -82,15 +82,19 @@
     picture.height = 540;
     cover.append(picture, make("span", "length", clock(video.seconds)));
     const titleEl = make("strong");
-    if (colorClasses) appendColoredText(titleEl, title);
-    else titleEl.textContent = title;
+    if (colorAfter) {
+      titleEl.append(document.createTextNode(title));
+      appendColoredText(titleEl, colorAfter);
+    } else {
+      titleEl.textContent = title;
+    }
     go.append(cover, titleEl, make("span", "facts", facts));
     item.append(go);
     return item;
   }
 
   const montageCard = (montage) => card("montages", montage, `Montage ${montage.number}`, `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`);
-  const clipCard = (clip) => card("clips", clip, `${clip.name} ${beats(clip)}`, [outcome(clip), `Lane ${clip.lane}`, clip.zone, day(clip.fought)].filter(Boolean).join(" · "), { colorClasses: true });
+  const clipCard = (clip) => card("clips", clip, `${clip.name} `, [outcome(clip), `Lane ${clip.lane}`, clip.zone, day(clip.fought)].filter(Boolean).join(" · "), { colorAfter: beats(clip) });
 
   function grid(cards) {
     const list = make("ul");
