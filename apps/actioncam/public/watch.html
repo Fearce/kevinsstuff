@@ -37,7 +37,18 @@
         <p id="text">The show sleeps while nobody watches. It takes a few seconds.</p>
         <button id="play" type="button" hidden>Play</button>
       </div>
+      <button class="sound-hint" id="sound-hint" type="button" aria-label="Turn on lo-fi music" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <span>Tap for lo-fi music</span>
+      </button>
       <div class="controls" id="controls">
+        <div class="sound-wrap">
+          <button id="sound" type="button" aria-label="Unmute music" title="Mute / unmute music (M)" aria-pressed="false">
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          </button>
+          <input id="volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Music volume">
+        </div>
         <button id="talk-here" type="button" aria-label="Chat" title="Chat (C)" aria-expanded="false" aria-controls="side">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3z"/></svg><b class="new" hidden></b>
         </button>

@@ -23,12 +23,48 @@
   let startingSince = null;
   let timer = null;
 
+  const soundButton = at("sound");
+  const soundHint = at("sound-hint");
+  const volumeInput = at("volume");
+  const VOLUME_KEY = "actioncam.volume";
+  const UNMUTED_KEY = "actioncam.unmuted";
+  const storedVolume = (() => {
+    try { const v = Number(localStorage.getItem(VOLUME_KEY)); return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.45; } catch { return 0.45; }
+  })();
+  let wantsSound = (() => { try { return localStorage.getItem(UNMUTED_KEY) === "1"; } catch { return false; } })();
+  video.volume = storedVolume;
+  if (volumeInput) volumeInput.value = String(storedVolume);
+
+  function syncSoundUi() {
+    const on = !video.muted && video.volume > 0;
+    body.dataset.sound = on ? "on" : "muted";
+    if (soundButton) {
+      soundButton.setAttribute("aria-pressed", String(on));
+      soundButton.setAttribute("aria-label", on ? "Mute music" : "Unmute music");
+      soundButton.title = on ? "Mute music (M)" : "Unmute music (M)";
+    }
+    if (soundHint) soundHint.hidden = on || body.dataset.phase !== "live";
+  }
+
+  function setSound(on) {
+    wantsSound = on;
+    try { localStorage.setItem(UNMUTED_KEY, on ? "1" : "0"); } catch {}
+    if (on && video.volume === 0) {
+      video.volume = 0.45;
+      if (volumeInput) volumeInput.value = "0.45";
+      try { localStorage.setItem(VOLUME_KEY, "0.45"); } catch {}
+    }
+    video.muted = !on;
+    syncSoundUi();
+  }
+
   function show(phase) {
     if (body.dataset.phase === phase) return;
     body.dataset.phase = phase;
     at("live").hidden = phase !== "live";
     at("play").hidden = phase !== "blocked";
     if (WORDS[phase]) [at("title").textContent, at("text").textContent] = WORDS[phase];
+    syncSoundUi();
   }
 
   function slowOr(phase) {
@@ -54,7 +90,17 @@
       hls.loadSource("live/index.m3u8");
       hls.attachMedia(video);
     }
-    video.play().catch((error) => { if (error.name === "NotAllowedError") show("blocked"); });
+    video.muted = !wantsSound;
+    syncSoundUi();
+    video.play().catch((error) => {
+      if (error.name === "NotAllowedError" && !video.muted) {
+        video.muted = true;
+        syncSoundUi();
+        video.play().catch((err) => { if (err.name === "NotAllowedError") show("blocked"); });
+      } else if (error.name === "NotAllowedError") {
+        show("blocked");
+      }
+    });
   }
 
   function detach() {
@@ -167,6 +213,15 @@
     if (body.classList.contains("filled")) asleep = setTimeout(() => body.classList.add("still"), 2500);
   }
 
+  soundButton?.addEventListener("click", () => setSound(video.muted || video.volume === 0));
+  soundHint?.addEventListener("click", () => setSound(true));
+  volumeInput?.addEventListener("input", () => {
+    const level = Math.max(0, Math.min(1, Number(volumeInput.value)));
+    video.volume = level;
+    try { localStorage.setItem(VOLUME_KEY, String(level)); } catch {}
+    if (level > 0 && video.muted) setSound(true);
+    else syncSoundUi();
+  });
   at("fill").addEventListener("click", () => fill());
   window.camFill = fill;
   addEventListener("pointermove", wake);
@@ -177,7 +232,7 @@
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "Escape") return window.camSide.open ? window.camSide.close() : fill(false);
     if (/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
-    const does = { f: fullScreen, w: () => fill(), c: window.camSide.toggle }[event.key.toLowerCase()];
+    const does = { f: fullScreen, w: () => fill(), c: window.camSide.toggle, m: () => setSound(video.muted || video.volume === 0) }[event.key.toLowerCase()];
     if (!does) return;
     event.preventDefault();
     does();

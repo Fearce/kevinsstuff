@@ -40,8 +40,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* The door */
-.door { display: grid; grid-template-rows: 1fr auto; padding: 24px; background: radial-gradient(90% 60% at 50% 108%, #2b1d12 0, transparent 70%), radial-gradient(80% 55% at 50% -10%, #12283a 0, transparent 70%), var(--ink); }
-.door main { place-self: center; width: min(440px, 100%); padding: 32px 28px; background: rgb(16 19 26 / .82); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 24px 64px rgb(0 0 0 / .45); backdrop-filter: blur(12px); }
+.door { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 24px; background: radial-gradient(90% 60% at 50% 108%, #2b1d12 0, transparent 70%), radial-gradient(80% 55% at 50% -10%, #12283a 0, transparent 70%), var(--ink); }
+.door main { place-self: center; width: min(440px, 100%); max-width: 100%; padding: 32px 28px; background: rgb(16 19 26 / .82); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 24px 64px rgb(0 0 0 / .45); backdrop-filter: blur(12px); }
 .door h1 { font-size: clamp(44px, 12vw, 64px); }
 .lead { margin-top: 10px; font-size: 23px; color: var(--ash); }
 .door form { margin-top: 32px; }
@@ -88,13 +88,23 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 :is([data-phase="starting"], [data-phase="slow"]) .hall b:nth-child(2) { animation-delay: .3s; }
 :is([data-phase="starting"], [data-phase="slow"]) .hall b:nth-child(3) { animation-delay: .6s; }
 :is([data-phase="starting"], [data-phase="slow"]) .hall b:nth-child(4) { animation-delay: .9s; }
-.controls { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; padding: 4px; background: rgb(8 10 15 / .72); border: 1px solid rgb(255 255 255 / .12); border-radius: 8px; backdrop-filter: blur(10px); opacity: 0; transition: opacity .2s; }
+.controls { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 4px; background: rgb(8 10 15 / .72); border: 1px solid rgb(255 255 255 / .12); border-radius: 8px; backdrop-filter: blur(10px); opacity: 0; transition: opacity .2s; }
 .screen:hover .controls, .controls:focus-within, .touched .controls { opacity: 1; }
 .stage:not([data-phase="live"]) .controls { display: none; }
 .controls button { position: relative; width: 40px; height: 40px; padding: 9px; background: transparent; border: 0; border-radius: 6px; transition: background .15s; }
 .controls button:hover { background: rgb(255 255 255 / .12); }
-.controls svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
+.controls svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .controls .solid { fill: currentColor; stroke: none; }
+.sound-wrap { display: flex; align-items: center; gap: 2px; }
+.sound-wrap input[type="range"] { width: 0; opacity: 0; accent-color: var(--gold); cursor: pointer; transition: width .18s ease, opacity .18s ease, margin .18s ease; }
+.sound-wrap:hover input[type="range"], .sound-wrap:focus-within input[type="range"] { width: 76px; opacity: 1; margin: 0 6px 0 2px; }
+[data-sound="on"] #sound .sound-off, [data-sound="muted"] #sound .sound-on, body:not([data-sound]) #sound .sound-on { display: none; }
+[data-sound="on"] #sound { color: var(--gold); }
+.sound-hint { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; font-size: 18px; font-weight: 700; color: var(--bone); background: rgb(8 10 15 / .78); border: 1px solid rgb(255 204 92 / .36); border-radius: 999px; backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgb(0 0 0 / .42); transition: background .15s, border-color .15s, transform .1s; }
+.sound-hint:hover { background: rgb(16 19 26 / .92); border-color: var(--gold); }
+.sound-hint:active { transform: translateY(1px); }
+.sound-hint svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.stage:not([data-phase="live"]) .sound-hint, .filled.still .sound-hint { opacity: 0; pointer-events: none; }
 
 [data-class="mage"] { --cls: #45c7f0; }
 [data-class="warlock"] { --cls: #9d87f7; }
@@ -302,6 +312,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 @media (prefers-reduced-motion: reduce) { .live i, .hall b, #lines li { animation: none !important; } }
 
 @media (max-width: 640px) {
+  .door { padding: 16px; }
+  .door main { padding: 24px 18px; }
+  .sound-hint { left: 8px; bottom: 8px; padding: 5px 10px; font-size: 16px; }
+  .sound-wrap:hover input[type="range"], .sound-wrap:focus-within input[type="range"] { width: 58px; }
   .stage { padding: 0; }
   .stage header { gap: 10px; padding: 0 14px; margin-bottom: 0; font-size: 19px; }
   .stage h1 { font-size: 24px; }
