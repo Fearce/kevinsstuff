@@ -11,7 +11,6 @@ import { Comments } from "../src/comments.js";
 import { Gate, hashPassword, tokenCheck } from "../src/gate.js";
 import { Clips, Montages, range } from "../src/montages.js";
 import { PvpLog } from "../src/pvp.js";
-import { Releases } from "../src/releases.js";
 import { createCamServer, visitor } from "../src/server.js";
 import { Stream } from "../src/stream.js";
 
@@ -34,7 +33,6 @@ beforeEach(async () => {
   server = createCamServer({
     montages: await new Montages({ folder, mostBytes: 40 }).open(),
     clips: await new Clips({ folder: join(folder, "clips"), mostBytes: 40 }).open(),
-    releases: await new Releases({ folder: join(folder, "releases"), maxBytes: 1024, maxKeep: 2 }).open(),
     pvp: await new PvpLog({ file: join(folder, "pvp.json") }).open(),
     gate: gateOf(passwordHash), isPc: tokenCheck(createHash("sha256").update(TOKEN).digest("hex")), publicDir: fileURLToPath(new URL("../public", import.meta.url)),
     now, holdMs: 200, tickMs: 5, release: "abc", log: (error) => assert.fail(error),
@@ -236,7 +234,7 @@ test("a damaged montage is thrown away, and only the PC may bring one", async ()
 
 test("the oldest montage makes room, and what is left is known after a restart", async () => {
   for (const number of [1, 2, 3]) assert.equal(await bring(number, `${number}`.repeat(15)), 200);
-  assert.deepEqual(readdirSync(folder).sort(), ["2.jpg", "2.json", "2.mp4", "3.jpg", "3.json", "3.mp4", "clips", "releases"]);
+  assert.deepEqual(readdirSync(folder).sort(), ["2.jpg", "2.json", "2.mp4", "3.jpg", "3.json", "3.mp4", "clips"]);
   const again = await new Montages({ folder }).open();
   assert.deepEqual(again.list.map((montage) => montage.number), [3, 2]);
 });
@@ -534,34 +532,8 @@ test("open-ended MP4 byte ranges are capped into bounded 206 chunks while full d
   }
 });
 
-test("signed bot releases upload in chunks with PC auth, reject bad sha256, serve over public GET, and prune old builds", async () => {
-  assert.equal((await get("/releases/latest.json")).status, 404);
-  assert.equal((await get("/ingest/releases/aaaa1111bbbb/bundle?at=0", { method: "POST", body: "zip" })).status, 401);
-  const sig = "a".repeat(128);
-  const zip1 = Buffer.from("PK\x03\x04release-bundle-one");
-  const m1 = { version: "233", build: "aaaa1111bbbb", commit: "123456789", published_at_s: 1798540000, file: "aaaa1111bbbb.zip", size: zip1.length, sha256: sha(zip1), signature: sig, note: "build 233" };
-  assert.equal((await upload("releases/aaaa1111bbbb/bundle?at=0", zip1.subarray(0, 6))).status, 200);
-  assert.deepEqual(await (await upload("releases/aaaa1111bbbb/bundle", undefined, "GET")).json(), { size: 6 });
-  assert.equal((await upload("releases/aaaa1111bbbb/bundle?at=6", zip1.subarray(6))).status, 200);
-  assert.equal((await upload("releases/aaaa1111bbbb/publish", JSON.stringify({ ...m1, sha256: "0".repeat(64) }))).status, 422, "bad digest rejected");
-  assert.equal((await upload("releases/aaaa1111bbbb/bundle?at=0", zip1)).status, 200);
-  assert.equal((await upload("releases/aaaa1111bbbb/publish", JSON.stringify(m1))).status, 200);
-  const latest = await get("/releases/latest.json");
-  assert.equal(latest.status, 200);
-  assert.equal(latest.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await latest.json(), m1);
-  const dl = await get("/releases/aaaa1111bbbb.zip");
-  assert.equal(dl.status, 200);
-  assert.deepEqual(Buffer.from(await dl.arrayBuffer()), zip1);
-  const part = await get("/releases/aaaa1111bbbb.zip", { headers: { range: "bytes=0-3" } });
-  assert.deepEqual([part.status, part.headers.get("content-range")], [206, `bytes 0-3/${zip1.length}`]);
-  assert.equal((await get("/releases/..%2flatest.json")).status, 404);
-  for (const [build, body] of [["bbbb2222cccc", "PK\x03\x04two"], ["cccc3333dddd", "PK\x03\x04three"]]) {
-    const buf = Buffer.from(body);
-    assert.equal((await upload(`releases/${build}/bundle?at=0`, buf)).status, 200);
-    assert.equal((await upload(`releases/${build}/publish`, JSON.stringify({ ...m1, version: build, build, file: `${build}.zip`, size: buf.length, sha256: sha(buf) }))).status, 200);
-  }
-  assert.equal((await (await upload("releases", undefined, "GET")).json()).builds.length, 2, "oldest pruned to maxKeep");
+test("per-lane bot build and auto-update state reach the password-gated page, and no public release route exists", async () => {
+  assert.equal((await get("/releases/latest.json")).status, 401);
   const headers = { cookie: cookieFrom(await signIn(PASSWORD)) };
   await upload("status", JSON.stringify({ show: { shown: "A", lanes: [{ id: "A", name: "Mage Misha", level: 56, xpHour: 45000, copperHour: 2000, build: "b233", updateState: "waiting for a safe moment", updateDetail: "in combat" }] } }));
   const state = await (await get(`/state?tab=${TAB}`, { headers })).json();

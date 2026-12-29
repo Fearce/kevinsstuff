@@ -6,7 +6,6 @@ import { Comments } from "./comments.js";
 import { Gate, tokenCheck } from "./gate.js";
 import { Clips, Montages } from "./montages.js";
 import { PvpLog } from "./pvp.js";
-import { Releases } from "./releases.js";
 import { createCamServer } from "./server.js";
 
 const { env } = process;
@@ -15,7 +14,6 @@ const host = env.HOST ?? "0.0.0.0";
 
 const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR, mostBytes: Number(env.MONTAGES_MAX_GB ?? 12) * 1e9 }).open() : null;
 const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR, "clips"), mostBytes: Number(env.CLIPS_MAX_GB ?? 6) * 1e9 }).open() : null;
-const releases = env.MONTAGES_DIR ? await new Releases({ folder: join(env.MONTAGES_DIR, "releases") }).open() : null;
 
 // Files of a few kilobytes beside the montages.
 const kept = (name) => (env.MONTAGES_DIR ? join(env.MONTAGES_DIR, name) : null);
@@ -26,7 +24,6 @@ const pvp = await new PvpLog({ file: kept("pvp.json") }).open();
 const server = createCamServer({
   montages,
   clips,
-  releases,
   pvp,
   comments,
   chat,
