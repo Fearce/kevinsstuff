@@ -319,6 +319,22 @@
     document.title = title;
     film.poster = `${number}.jpg`;
     film.src = `${number}.mp4`;
+    let stallTimer = null;
+    let lastNudge = 0;
+    const clearStall = () => { clearTimeout(stallTimer); stallTimer = null; };
+    const armStall = () => {
+      if (stallTimer || film.paused || film.ended) return;
+      stallTimer = setTimeout(() => {
+        stallTimer = null;
+        if (film.paused || film.ended || film.readyState >= 3 || Date.now() - lastNudge < 8000) return;
+        lastNudge = Date.now();
+        film.currentTime = film.currentTime;
+        film.play().catch(() => {});
+      }, 4000);
+    };
+    film.addEventListener("waiting", armStall);
+    film.addEventListener("stalled", armStall);
+    for (const ok of ["playing", "canplay", "timeupdate", "pause", "ended"]) film.addEventListener(ok, clearStall);
     at("save").href = `${number}.mp4`;
     at("save").download = kind === "clips" ? `fight-${number}.mp4` : `pvp-montage-${number}.mp4`;
     at("acts").hidden = false;

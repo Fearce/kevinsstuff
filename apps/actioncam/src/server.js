@@ -18,6 +18,8 @@ const MAX_NOTE = 8_000;
 const MAX_STATUS = 20_000;
 const MAX_PIECE = 6_000_000;
 const MAX_ABOUT = 200_000;
+/** Cap open-ended MP4 byte ranges (bytes=N-) to 4 MiB so HTTP/2 & HTTP/3 proxies never stall a single 200 MB stream. */
+const MP4_CHUNK_BYTES = 4 * 1024 * 1024;
 /** The PC's waiting request is answered after this long even when nothing changed. */
 const HOLD_MS = 25_000;
 const PC_GONE_MS = 12_000;
@@ -142,7 +144,7 @@ function cleanShow(show) {
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
   stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null, pvp = null,
-  votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, log = () => {},
+  votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, mp4ChunkBytes = MP4_CHUNK_BYTES, log = () => {},
 }) {
   const files = loadFiles(publicDir);
   const build = buildOf(files);
@@ -322,16 +324,18 @@ export function createCamServer({
     const path = shelf.file(Number(id), kind);
     const { size } = await stat(path);
     const part = range(req.headers.range, size);
+    const openEnded = /^bytes=\d+-$/.test((req.headers.range ?? "").trim());
     const headers = { ...HEADERS, "Content-Type": kind === "mp4" ? "video/mp4" : "image/jpeg", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=86400" };
     if (part === false) {
       res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` });
       return res.end();
     }
-    const { from, to } = part ?? { from: 0, to: size - 1 };
+    const from = part ? part.from : 0;
+    const to = part ? (kind === "mp4" && openEnded ? Math.min(part.to, from + mp4ChunkBytes - 1) : part.to) : size - 1;
     res.writeHead(part ? 206 : 200, { ...headers, "Content-Length": to - from + 1, ...(part ? { "Content-Range": `bytes ${from}-${to}/${size}` } : {}) });
     if (req.method === "HEAD") return res.end();
     // A viewer who jumps on closes the line in the middle of a file.
-    const file = createReadStream(path, { start: from, end: to });
+    const file = createReadStream(path, { start: from, end: to, highWaterMark: 256 * 1024 });
     res.on("close", () => file.destroy());
     file.on("error", () => res.destroy());
     file.pipe(res);
@@ -414,5 +418,6 @@ export function createCamServer({
   });
   // Longer than the edge proxy keeps an idle connection, so it never writes into one that is just closing.
   server.keepAliveTimeout = 150_000;
+  server.requestTimeout = 0;
   return server;
 }

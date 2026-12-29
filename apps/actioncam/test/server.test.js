@@ -509,3 +509,25 @@ test("an open page learns that the site changed, and a restart alone changes not
   appendFileSync(join(changed, "cam.css"), "\n/* new */\n");
   assert.notEqual(await buildAt(changed), await buildAt(site));
 });
+
+test("open-ended MP4 byte ranges are capped into bounded 206 chunks while full downloads stay intact", async () => {
+  const payload = "abcdefghij0123456789";
+  assert.equal(await bring(4, payload), 200);
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  const chunked = createCamServer({ gate: gateOf(passwordHash), isPc: () => false, publicDir: fileURLToPath(new URL("../public", import.meta.url)), montages: await new Montages({ folder }).open(), mp4ChunkBytes: 6, now });
+  await new Promise((done) => chunked.listen(0, "127.0.0.1", done));
+  const root = `http://127.0.0.1:${chunked.address().port}/actioncam`;
+  try {
+    const first = await fetch(`${root}/montages/4.mp4`, { headers: { cookie, range: "bytes=0-" } });
+    assert.deepEqual([first.status, first.headers.get("content-range"), await first.text()], [206, "bytes 0-5/20", "abcdef"]);
+    const next = await fetch(`${root}/montages/4.mp4`, { headers: { cookie, range: "bytes=6-" } });
+    assert.deepEqual([next.status, next.headers.get("content-range"), await next.text()], [206, "bytes 6-11/20", "ghij01"]);
+    const explicit = await fetch(`${root}/montages/4.mp4`, { headers: { cookie, range: "bytes=0-9" } });
+    assert.deepEqual([explicit.status, explicit.headers.get("content-range"), await explicit.text()], [206, "bytes 0-9/20", "abcdefghij"]);
+    const full = await fetch(`${root}/montages/4.mp4`, { headers: { cookie } });
+    assert.deepEqual([full.status, await full.text()], [200, payload]);
+  } finally {
+    chunked.close();
+    chunked.closeAllConnections();
+  }
+});
