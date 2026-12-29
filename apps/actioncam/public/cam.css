@@ -268,8 +268,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .pvp-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .pvp-wrap { margin-top: 16px; overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .pvp-table { width: 100%; border-collapse: collapse; font-size: 20px; }
-.pvp-table th { padding: 10px 14px; text-align: left; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); border-bottom: 1px solid var(--line); white-space: nowrap; }
-.pvp-table td { padding: 10px 14px; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: middle; white-space: nowrap; }
+.pvp-table th { padding: 10px 12px; text-align: left; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--dim); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pvp-table td { padding: 10px 12px; border-bottom: 1px solid rgb(255 255 255 / .05); vertical-align: middle; white-space: nowrap; }
+.pvp-table td.pvp-opp, .pvp-table td.pvp-zone { white-space: normal; line-height: 1.25; }
+.pvp-table th:last-child, .pvp-table td.pvp-action { text-align: right; }
 .pvp-table tbody tr:last-child td { border-bottom: 0; }
 .pvp-table tbody tr:hover { background: rgb(255 255 255 / .03); }
 .pvp-table tr.pvp-empty td { padding: 24px 14px; text-align: center; color: var(--ash); white-space: normal; }
