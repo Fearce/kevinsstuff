@@ -1,8 +1,13 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
+
+/** A clip is deleted this long after its fight (owner, 30 December 2026). Montages stay. */
+export const KEEP_CLIPS_MS = 3 * 24 * 3_600_000;
+/** The disk is shared with other sites: with less than this free no video is taken. The PC keeps it and tries again. */
+const LEAST_FREE = 5e9;
 
 const text = (value, most) => String(value ?? "").slice(0, most);
 const number = (value) => (Number.isFinite(value) && value >= 0 ? value : 0);
@@ -21,6 +26,7 @@ const cleanMontage = (about) => ({
 const cleanClip = (about) => ({ ...file(about), fought: number(about.fought), outcome: text(about.outcome, 12), lowest: Number.isFinite(about.lowest) ? about.lowest : null, ...fighters(about) });
 
 const sizeOf = (path) => stat(path).then((found) => found.size, () => 0);
+const freeOf = (folder) => statfs(folder).then((disk) => disk.bavail * disk.bsize);
 
 async function sha256(path) {
   const hash = createHash("sha256");
@@ -31,15 +37,15 @@ async function sha256(path) {
 /** Finished videos of one kind on the disk, `<number>.mp4` with a cover and a description. An unfinished one is `<number>.part`. */
 class Videos {
   #folder;
-  #most;
   #clean;
+  #free;
   #known = new Map();
   #busy = new Set();
 
-  constructor({ folder, mostBytes, clean }) {
+  constructor({ folder, clean, freeBytes = () => freeOf(folder) }) {
     this.#folder = folder;
-    this.#most = mostBytes;
     this.#clean = clean;
+    this.#free = freeBytes;
   }
 
   async open() {
@@ -82,8 +88,9 @@ class Videos {
     if (this.has(id) || this.#busy.has(id)) return this.videoSize(id);
     this.#busy.add(id);
     try {
+      if ((await this.#free()) < LEAST_FREE) throw Object.assign(new Error("the disk is nearly full"), { status: 507 });
       const path = this.file(id, "part");
-      if ((await sizeOf(path)) === at && at + data.length <= this.#most) await appendFile(path, data);
+      if ((await sizeOf(path)) === at) await appendFile(path, data);
       return await sizeOf(path);
     } finally {
       this.#busy.delete(id);
@@ -117,12 +124,15 @@ class Videos {
       await writeFile(this.file(id, "next"), JSON.stringify(wanted));
       await rename(this.file(id, "next"), this.file(id, "json"));
       this.#known.set(id, wanted);
-      await this.#makeRoom();
-      return true;
     } finally {
       this.#busy.delete(id);
     }
+    await this.settle();
+    return true;
   }
+
+  /** After a new video. */
+  async settle() {}
 
   /** Removes a published video from memory and disk (e.g. retiring old silent montages). */
   async remove(id) {
@@ -137,33 +147,62 @@ class Videos {
     }
   }
 
-  /** The disk is shared with other sites. The oldest go first, the newest always stays. */
-  async #makeRoom() {
-    const all = this.list;
+  /** Deletes files of videos nobody can see, from an upload or a deletion that was interrupted, once untouched since `before`. */
+  async sweep(before) {
+    let gone = 0;
+    for (const name of await readdir(this.#folder)) {
+      const id = Number(/^(\d{1,6})\.(?:json|mp4|jpg|part|next)$/.exec(name)?.[1] ?? 0);
+      if (!id || this.has(id) || this.#busy.has(id)) continue;
+      const path = join(this.#folder, name);
+      const touched = await stat(path).then((found) => found.mtimeMs, () => Infinity);
+      if (touched >= before) continue;
+      await rm(path, { force: true });
+      gone += 1;
+    }
+    return gone;
+  }
+}
+
+/** One fight each, whole, for three days. */
+export class Clips extends Videos {
+  #most;
+  #now;
+
+  constructor({ folder, mostBytes = 12e9, now = Date.now, ...options }) {
+    super({ folder, clean: cleanClip, ...options });
+    this.#most = mostBytes;
+    this.#now = now;
+  }
+
+  /** Should three days be more than fits, the oldest go earlier. The newest always stays. */
+  async settle() {
     let bytes = 0;
-    for (const [i, video] of all.entries()) {
+    for (const [i, video] of this.list.entries()) {
       bytes += video.bytes;
-      if (i === 0 || bytes <= this.#most) continue;
-      this.#known.delete(video.number);
-      for (const kind of ["json", "mp4", "jpg"]) await rm(this.file(video.number, kind), { force: true });
+      if (i > 0 && bytes > this.#most) await this.remove(video.number);
     }
   }
-}
 
-/** One won fight each, whole. */
-export class Clips extends Videos {
-  constructor({ folder, mostBytes = 6e9 }) {
-    super({ folder, mostBytes, clean: cleanClip });
+  /** Deletes the clips of fights three days back. One that does not say when it was fought stays, and is named. */
+  async expire() {
+    const before = this.#now() - KEEP_CLIPS_MS;
+    const deleted = [];
+    const unclear = [];
+    for (const { number: id, fought } of this.list) {
+      if (!fought) unclear.push(id);
+      else if (fought < before && (await this.remove(id))) deleted.push(id);
+    }
+    return { deleted, strays: await this.sweep(before), unclear };
   }
 }
 
-/** The best fights, three to five minutes of them. */
+/** The best fights, three to five minutes of them. None is ever deleted to make room. */
 export class Montages extends Videos {
   #status;
   #footage = null;
 
-  constructor({ folder, mostBytes = 12e9 }) {
-    super({ folder, mostBytes, clean: cleanMontage });
+  constructor({ folder, ...options }) {
+    super({ folder, clean: cleanMontage, ...options });
     this.#status = join(folder, "footage.json");
   }
 

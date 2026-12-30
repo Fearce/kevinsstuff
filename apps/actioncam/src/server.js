@@ -9,7 +9,7 @@ import { Audience } from "./audience.js";
 import { Chat } from "./chat.js";
 import { Comments } from "./comments.js";
 import { COOKIE } from "./gate.js";
-import { range } from "./montages.js";
+import { KEEP_CLIPS_MS, range } from "./montages.js";
 import { Stream } from "./stream.js";
 import { Votes } from "./votes.js";
 
@@ -280,6 +280,13 @@ export function createCamServer({
     if (!res.destroyed) json(res, 200, { wanted: audience.wanted, viewers: audience.count, ...forPc() });
   }
 
+  /** The log keeps a fight longer than its clip lives, and may name a clip that is still on its way. */
+  function withLiveClip(fight) {
+    if (!fight.clip || clips?.has(fight.clip)) return fight;
+    const coming = fight.clip > (clips?.list[0]?.number ?? 0) && now() - fight.fought < KEEP_CLIPS_MS;
+    return { ...fight, clip: null, clipReason: coming ? "Waiting for the clip…" : "Clip no longer kept" };
+  }
+
   /** The PC brings a finished clip or montage: its cover, the video in pieces, and last what it is. */
   async function takeVideo(req, res, path, query) {
     const [, kind, id, what] = /^(clips|montages)(?:\/([1-9]\d{0,5})(?:\/(cover|video))?)?$/.exec(path) ?? [];
@@ -464,7 +471,7 @@ export function createCamServer({
     if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
     if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], clips: clips?.list ?? [], footage: montages?.footage ?? null });
-    if (path === "pvp.json") return json(res, 200, { fights: pvp?.list ?? [] });
+    if (path === "pvp.json") return json(res, 200, { fights: (pvp?.list ?? []).map(withLiveClip) });
     if (path.startsWith("montages/")) return video(req, res, "montages", path.slice(9));
     if (path.startsWith("clips/")) return video(req, res, "clips", path.slice(6));
     throw new HttpError(404, "not found");

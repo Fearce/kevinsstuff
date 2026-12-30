@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { appendFileSync, cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -232,11 +232,16 @@ test("a damaged montage is thrown away, and only the PC may bring one", async ()
   assert.equal((await get("/ingest/montages/1/video?at=0", { method: "POST", body: "x" })).status, 401);
 });
 
-test("the oldest montage makes room, and what is left is known after a restart", async () => {
+test("montages stay however many there are, also after a restart", async () => {
   for (const number of [1, 2, 3]) assert.equal(await bring(number, `${number}`.repeat(15)), 200);
-  assert.deepEqual(readdirSync(folder).sort(), ["2.jpg", "2.json", "2.mp4", "3.jpg", "3.json", "3.mp4", "clips"]);
   const again = await new Montages({ folder }).open();
-  assert.deepEqual(again.list.map((montage) => montage.number), [3, 2]);
+  assert.deepEqual(again.list.map((montage) => montage.number), [3, 2, 1]);
+});
+
+test("a disk that is nearly full takes no more pieces, and loses nothing it has", async () => {
+  const montages = await new Montages({ folder: join(folder, "full"), freeBytes: async () => 1e9 }).open();
+  await assert.rejects(montages.add(1, 0, Buffer.from("piece")), { status: 507 });
+  assert.equal(await montages.videoSize(1), 0);
 });
 
 const clipOf = (number, video, more = {}) => JSON.stringify({
@@ -267,6 +272,49 @@ test("a clip stands beside the montages, has a page of its own, and makes room f
   assert.deepEqual([(await list()).clips.map(({ number }) => number), (await list()).montages.length], [[9, 8], 1]);
   assert.deepEqual([(await get("/clips/7", { headers: { cookie } })).status, (await get("/clips/7.mp4", { headers: { cookie } })).status], [404, 404]);
   assert.deepEqual((await new Clips({ folder: join(folder, "clips") }).open()).list.map(({ number }) => number), [9, 8], "also after a restart");
+});
+
+const DAY = 24 * 3_600_000;
+
+test("a clip goes three days after its fight, and the montage with that fight stays", async () => {
+  const today = 1_798_670_000_000;
+  clock = today;
+  const place = join(folder, "clips");
+  const text = (number) => `clip ${number}`;
+  assert.equal(await bring(7, "montage seven"), 200);
+  // `made` is new everywhere: only the fight's own time counts.
+  const fought = { 6: today - 3 * DAY - 1, 7: today - 3 * DAY - 60_000, 8: today - 3 * DAY, 9: today - 1, 10: undefined };
+  const clips = await new Clips({ folder: place, now }).open();
+  for (const [number, at] of Object.entries(fought)) {
+    await clips.cover(Number(number), Buffer.from(COVER));
+    await clips.add(Number(number), 0, Buffer.from(text(number)));
+    assert.equal(await clips.publish(JSON.parse(clipOf(Number(number), text(number), { fought: at, made: today }))), true);
+  }
+  assert.deepEqual(await clips.expire(), { deleted: [7, 6], strays: 0, unclear: [10] });
+  assert.deepEqual(clips.list.map(({ number }) => number), [10, 9, 8]);
+  assert.deepEqual(readdirSync(place).sort(), ["10", "8", "9"].flatMap((id) => ["jpg", "json", "mp4"].map((kind) => `${id}.${kind}`)));
+  assert.deepEqual((await new Montages({ folder }).open()).list.map(({ number }) => number), [7]);
+  assert.ok(existsSync(join(folder, "7.mp4")) && existsSync(join(folder, "7.jpg")));
+  assert.deepEqual((await clips.expire()).deleted, [], "and it is done once");
+});
+
+test("what an interrupted upload or deletion left goes after three days, and nothing else", async () => {
+  const place = join(folder, "clips");
+  const clips = await new Clips({ folder: place, now: Date.now }).open();
+  const old = new Date(Date.now() - 3 * DAY - 60_000);
+  for (const name of ["4.part", "4.jpg", "5.json", "notes.txt", "footage.json", "6.part"]) writeFileSync(join(place, name), "x");
+  for (const name of ["4.part", "4.jpg", "5.json", "notes.txt", "footage.json"]) utimesSync(join(place, name), old, old);
+  assert.deepEqual(await clips.expire(), { deleted: [], strays: 3, unclear: [] });
+  assert.deepEqual(readdirSync(place).sort(), ["6.part", "footage.json", "notes.txt"]);
+});
+
+test("the fight log links only to clips that are there", async () => {
+  const cookie = cookieFrom(await signIn(PASSWORD));
+  assert.equal(await bringClip(5, "clip five"), 200);
+  const row = (clip) => ({ id: `B:won:${clip}`, fought: clip, lane: "B", name: "Mage Misha", outcome: "won", opponent: "level 31 Dwarf Warrior", clip });
+  await upload("pvp", JSON.stringify([row(4), row(5), row(6)]));
+  const { fights } = await (await get("/pvp.json", { headers: { cookie } })).json();
+  assert.deepEqual(fights.map(({ clip, clipReason }) => [clip, clipReason]), [[null, "Waiting for the clip…"], [5, undefined], [null, "Clip no longer kept"]]);
 });
 
 test("a shared link asks for the password and then leads to its video, and nowhere else", async () => {
@@ -435,6 +483,7 @@ test("pvp fight log requires auth, deduplicates, merges clip links, and survives
   const posted = await upload("pvp", JSON.stringify(fights));
   assert.equal(posted.status, 200);
   assert.deepEqual(await posted.json(), { added: 2, count: 2 });
+  assert.equal(await bringClip(9, "clip nine"), 200);
   // Upsert attaches clip number without losing partPct, and clears clipReason automatically.
   const updated = await upload("pvp", JSON.stringify([{ ...fights[0], partPct: null, clip: 9 }]));
   assert.equal(updated.status, 200);

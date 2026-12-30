@@ -12,8 +12,10 @@ const { env } = process;
 const port = Number(env.PORT ?? 8080);
 const host = env.HOST ?? "0.0.0.0";
 
-const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR, mostBytes: Number(env.MONTAGES_MAX_GB ?? 12) * 1e9 }).open() : null;
-const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR, "clips"), mostBytes: Number(env.CLIPS_MAX_GB ?? 6) * 1e9 }).open() : null;
+const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR }).open() : null;
+const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR, "clips"), mostBytes: Number(env.CLIPS_MAX_GB ?? 12) * 1e9 }).open() : null;
+
+if (clips) await keepClipsFresh(clips);
 
 // Files of a few kilobytes beside the montages.
 const kept = (name) => (env.MONTAGES_DIR ? join(env.MONTAGES_DIR, name) : null);
@@ -41,6 +43,20 @@ for (const signal of ["SIGTERM", "SIGINT"]) {
     server.close(() => chat.save().then(() => process.exit(0)));
     server.closeAllConnections();
   });
+}
+
+/** At the start and every quarter of an hour: the page needs neither the PC nor a visitor for it. */
+async function keepClipsFresh(shelf) {
+  let told = "";
+  const look = async () => {
+    const { deleted, strays, unclear } = await shelf.expire();
+    if (deleted.length || strays) console.log(`fights three days back: deleted ${deleted.length} clips (${deleted.join(", ")}) and ${strays} leftover files`);
+    if (unclear.length && String(unclear) !== told) console.log(`clips without the time of their fight stay: ${unclear.join(", ")}`);
+    told = String(unclear);
+  };
+  const safely = () => look().catch((error) => console.error(error));
+  await safely();
+  setInterval(safely, 15 * 60_000).unref();
 }
 
 // CI stamps release.json into each deployed build; a local checkout has none.

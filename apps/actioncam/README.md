@@ -66,8 +66,12 @@ being signed in types the password and lands on that video.
 
 The PC brings both in the same way: `ingest/<clips or montages>/<number>/cover`, the video in pieces of 4 MB
 (`…/video?at=<offset>`, it goes on where the last try stopped), and last its description with size and SHA-256. Only a video
-that matches is shown. Montages lie in `~/actioncam/montages` on the host, at most 12 GB, and clips in `clips` inside it, at most
-6 GB (`MONTAGES_MAX_GB`, `CLIPS_MAX_GB`); then the oldest go, and their links say so. Watching one does not wake the PC.
+that matches is shown. Montages lie in `~/actioncam/montages` on the host and are never deleted. Clips lie in `clips` inside it for
+three days, counted from the fight (`KEEP_CLIPS_MS` in `src/montages.js`, owner, 30 December 2026): the server looks at its start
+and every 15 minutes, takes leftovers of broken uploads along, and says in its log what went. A clip that does not say when it was
+fought stays, and the log names it. Old links say that the clip is gone; the fight log and the montages stop linking to it. Should
+three days be more than 12 GB (`CLIPS_MAX_GB`), the oldest go earlier. With less than 5 GB free on the disk the server takes no
+video (507); the PC keeps it and tries again. Watching one does not wake the PC.
 
 ## Who gets in
 
