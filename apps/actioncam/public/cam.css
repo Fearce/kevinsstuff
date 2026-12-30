@@ -162,7 +162,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .cast .build[data-state="unknown"] { color: var(--ash); background: rgb(255 255 255 / .03); border-style: dashed; border-color: rgb(255 255 255 / .18); cursor: help; }
 .cast .build[hidden] { display: none; }
 .cast .away .build { opacity: .52; }
-.cast .combat-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgb(255 204 92 / .7); }
+/* Two crossed swords. A yellow dot beside the version read as a warning about the update. */
+.cast .combat-mark { flex: none; width: 13px; height: 13px; background: #ff9c94; -webkit-mask: url("swords.svg") center / contain no-repeat; mask: url("swords.svg") center / contain no-repeat; }
 .cast .away strong, .cast .away .facts { opacity: .52; }
 .cast .now { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 5px 1px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #ff9c94; background: var(--blood-soft); border-radius: 3px; }
 .cast .now i { width: 5px; height: 5px; border-radius: 50%; background: var(--blood); }

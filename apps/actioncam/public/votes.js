@@ -65,14 +65,14 @@
     const who = make("p", "who");
     const live = make("span", "now");
     live.append(make("i"), document.createTextNode("Live"));
-    const fight = make("span", "combat-dot");
+    const fight = make("span", "combat-mark");
     fight.title = "In combat";
     fight.setAttribute("aria-label", "In combat");
     const pvp = make("span", "pvp-tag", "PVP");
     pvp.hidden = true;
     const build = make("span", "build");
     build.hidden = true;
-    who.append(name, make("span", "lane", id), pvp, build, fight);
+    who.append(name, make("span", "lane", id), fight, pvp, build);
     const under = make("div", "under");
     under.append(live, facts);
     words.append(who, under);
@@ -94,7 +94,7 @@
   }
 
   function shortUpdateState(state) {
-    if (!state || state === "current") return "";
+    if (!state || state === "current" || state === "updated") return "";
     if (/waiting for a safe/i.test(state)) return "queued";
     if (/downloading/i.test(state)) return "updating";
     return state;
@@ -103,7 +103,6 @@
   function drawBuild(node, lane) {
     const label = shortBuild(lane.build);
     const state = lane.updateState || "";
-    const active = state && state !== "current";
     const badgeState = shortUpdateState(state);
     const text = [label, badgeState].filter(Boolean).join(" · ");
     if (!text) {
@@ -118,12 +117,14 @@
     }
     node.hidden = false;
     set(node, text);
+    const green = state === "current" || state === "updated";
+    const how = state === "current" ? "the newest build" : state;
     const tip = [
       lane.build && `Build ${lane.build}`,
-      state && (lane.updateDetail ? `${state}: ${lane.updateDetail}` : state),
+      state && (lane.updateDetail ? `${how}: ${lane.updateDetail}` : how),
     ].filter(Boolean).join(" · ");
     if (node.title !== tip) node.title = tip;
-    node.dataset.state = !active ? (state === "current" ? "ok" : "") : /fail|err|bad|crash/i.test(state) ? "bad" : "busy";
+    node.dataset.state = !state ? "" : green ? "ok" : /fail|stuck|err|bad|crash/i.test(state) ? "bad" : "busy";
   }
 
   function laneFacts(lane) {
