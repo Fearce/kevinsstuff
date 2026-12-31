@@ -59,19 +59,24 @@ screen, `C` opens the chat. Each has a button on the picture, too.
 ## Fight clips and montages
 
 The bots' won fights against other players are filmed on the PC. Each becomes a clip of its own within a minute or so, the whole
-fight, and the best of them a montage of three to five minutes (`web/montages.mjs` and `src/montage.rs` of the action-cam).
+fight, and once a single character alone has enough qualifying wins for a full two-song reel (five to eight minutes), those wins
+become a per-character montage (`web/montages.mjs` and `web/montage_editor.py` of the action-cam). The first 7 historical
+multi-character reels remain under **Old shared montages** with working links; no new shared montages are created. Viewers can
+filter montages by class (default **All classes**) and track each character's progress towards the next montage.
 Every clip and montage has a page and a link: `clips/<number>` and `montages/<number>`, with `#t=<seconds>` for a place in a
 montage. A montage names its fights and links to their clips, a clip to its montage. Somebody who opens a shared link without
 being signed in types the password and lands on that video.
 
 The PC brings both in the same way: `ingest/<clips or montages>/<number>/cover`, the video in pieces of 4 MB
 (`…/video?at=<offset>`, it goes on where the last try stopped), and last its description with size and SHA-256. Only a video
-that matches is shown. Montages lie in `~/actioncam/montages` on the host and are never deleted. Clips lie in `clips` inside it for
-three days, counted from the fight (`KEEP_CLIPS_MS` in `src/montages.js`, owner, 30 December 2026): the server looks at its start
-and every 15 minutes, takes leftovers of broken uploads along, and says in its log what went. A clip that does not say when it was
-fought stays, and the log names it. Old links say that the clip is gone; the fight log and the montages stop linking to it. Should
-three days be more than 12 GB (`CLIPS_MAX_GB`), the oldest go earlier. With less than 5 GB free on the disk the server takes no
-video (507); the PC keeps it and tries again. Watching one does not wake the PC.
+that matches is shown. Montages lie in `~/actioncam/montages` on the host and are never deleted. Qualifying candidate clips stay
+protected until their character's solo montage is published (with a per-character surplus cap keeping the best fights); once
+published, and immediately for non-candidate clips (losses, low-level stomps, surplus), clips follow the three-day rule counted
+from the fight (`KEEP_CLIPS_MS` in `src/montages.js`): the server looks at its start and every 15 minutes, takes leftovers of
+broken uploads along, and says in its log what went. A clip that does not say when it was fought stays, and the log names it. Old
+links say that the clip is gone; the fight log and the montages stop linking to it. Should non-candidate clips exceed 12 GB
+(`CLIPS_MAX_GB`), the oldest go earlier. Both PC and server warn before disk space gets tight (`< 10 GB` on server, `< 25 GB` on
+PC); with less than 5 GB free on the server no video is taken (507) and the PC keeps it and tries again. Watching one does not wake the PC.
 
 ## Who gets in
 

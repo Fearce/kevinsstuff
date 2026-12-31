@@ -470,7 +470,11 @@ export function createCamServer({
     if (path === "chat") return talk(req, res, viewer, url.searchParams);
     if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
-    if (path === "montages.json") return json(res, 200, { montages: montages?.list ?? [], clips: clips?.list ?? [], footage: montages?.footage ?? null });
+    if (path === "montages.json") {
+      const serverWarn = await montages?.serverDiskWarning();
+      const diskWarning = [montages?.footage?.diskWarning, serverWarn].filter(Boolean).join(" · ");
+      return json(res, 200, { montages: montages?.list ?? [], clips: clips?.list ?? [], footage: montages?.footage ?? null, ...(diskWarning && { diskWarning }) });
+    }
     if (path === "pvp.json") return json(res, 200, { fights: (pvp?.list ?? []).map(withLiveClip) });
     if (path.startsWith("montages/")) return video(req, res, "montages", path.slice(9));
     if (path.startsWith("clips/")) return video(req, res, "clips", path.slice(6));

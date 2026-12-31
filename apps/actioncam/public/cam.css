@@ -349,6 +349,32 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .next progress::-webkit-progress-value { background: linear-gradient(90deg, #e5a93c, var(--gold)); border-radius: 99px; }
 .next progress::-moz-progress-bar { background: linear-gradient(90deg, #e5a93c, var(--gold)); border-radius: 99px; }
 
+/* Class filter, solo montage badges, per-character progress & old shared archive */
+.class-filter { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.cls-chip { min-height: 36px; padding: 3px 12px 4px; font-size: 18px; font-weight: 600; color: var(--ash); background: var(--panel); border: 1px solid var(--line-hi); border-radius: 999px; white-space: nowrap; transition: color .15s, border-color .15s, background .15s; }
+.cls-chip:hover { color: var(--bone); border-color: var(--cls, var(--gold)); }
+.cls-chip.active { color: var(--ink); background: var(--cls, var(--gold)); border-color: var(--cls, var(--gold)); font-weight: 700; }
+.cls-pill { display: inline-block; padding: 0 7px 1px; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--cls, var(--bone)); background: rgb(255 255 255 / .06); border: 1px solid color-mix(in srgb, var(--cls, var(--gold)) 42%, transparent); border-radius: 4px; vertical-align: 1px; }
+.videos li[data-class] .cover::after { border-bottom: 2px solid var(--cls, rgb(255 255 255 / .14)); }
+.empty-class { margin-top: 16px; padding: 14px 16px; color: var(--ash); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.disk-warn { margin-top: 14px; padding: 10px 14px; font-size: 18px; color: #ffda8a; background: rgb(255 204 92 / .11); border: 1px solid rgb(255 204 92 / .36); border-radius: 7px; }
+.next-chars { max-width: none; padding: 14px 16px; }
+.next-head { font-family: var(--story); font-size: 23px; font-weight: 600; color: var(--bone); margin-bottom: 10px; }
+.next-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px 14px; margin: 0; padding: 0; list-style: none; }
+.next-item { padding: 10px 12px; background: rgb(255 255 255 / .025); border: 1px solid var(--line); border-left: 3px solid var(--cls, var(--gold)); border-radius: 7px; }
+.next-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.next-who { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.next-who strong { display: inline; font-size: 20px; }
+.next-lane { font-size: 14px; color: var(--dim); }
+.next-stat { font-size: 16px; color: var(--ash); font-variant-numeric: tabular-nums; }
+.next-item progress { margin-top: 7px; }
+.next-item progress::-webkit-progress-value { background: var(--cls, var(--gold)); }
+.next-item progress::-moz-progress-bar { background: var(--cls, var(--gold)); }
+.old-shared { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+.old-shared h3 { font-family: var(--story); font-size: 25px; font-weight: 600; color: var(--ash); }
+.old-note { margin-top: 4px; font-size: 17px; color: var(--dim); }
+.old-shared ul { margin-top: 14px; }
+
 /* PvP fight log */
 .pvp-title { display: flex; align-items: baseline; gap: 12px; }
 .pvp-tally { display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 10px 2px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; }
@@ -448,6 +474,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .plan-why { margin: 6px 0 0 0; font-size: 15px; }
   .videos { padding: 20px 12px 36px; }
   .videos h2 { font-size: 28px; }
+  .class-filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .class-filter::-webkit-scrollbar { display: none; }
+  .cls-chip { flex: none; min-height: 38px; padding: 4px 13px 5px; font-size: 18px; }
+  .next-list { grid-template-columns: 1fr; }
   .clip, .gone { padding-left: 14px; padding-right: 14px; }
   .acts { padding: 18px 14px 40px; }
   .acts nav { width: 100%; margin: 0; justify-content: space-between; }

@@ -11,7 +11,7 @@
 
 ## In progress
 
-_(none: claim from Ready)_
+- **Per-character PvP montage selection, retention and class browsing** (Juniper Splicewick, 2026-12-31).
 
 ## Done (newest first; keep the last 20)
 

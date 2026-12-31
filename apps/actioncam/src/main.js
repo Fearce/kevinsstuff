@@ -13,7 +13,7 @@ const port = Number(env.PORT ?? 8080);
 const host = env.HOST ?? "0.0.0.0";
 
 const montages = env.MONTAGES_DIR ? await new Montages({ folder: env.MONTAGES_DIR }).open() : null;
-const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR, "clips"), mostBytes: Number(env.CLIPS_MAX_GB ?? 12) * 1e9 }).open() : null;
+const clips = env.MONTAGES_DIR ? await new Clips({ folder: join(env.MONTAGES_DIR, "clips"), montages, mostBytes: Number(env.CLIPS_MAX_GB ?? 12) * 1e9 }).open() : null;
 
 if (clips) await keepClipsFresh(clips);
 

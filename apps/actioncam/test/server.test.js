@@ -664,3 +664,69 @@ test("structured 4-row character plan, change history, and buildReason reach the
   const m1 = state.show.lanes.find((l) => l.id === "M-1");
   assert.match(m1.buildReason, /action-cam-sender-10/);
 });
+
+test("candidate clips stay past three days until a solo montage uses them, while non-candidates and surplus expire", async () => {
+  const today = 1_798_900_000_000;
+  clock = today;
+  const montages = await new Montages({ folder: join(folder, "solo-m"), freeBytes: async () => 50e9 }).open();
+  const clips = await new Clips({ folder: join(folder, "solo-c"), montages, now, mostBytes: 1e9 }).open();
+
+  const putClip = async (num, extra = {}) => {
+    const body = `clip-${num}`;
+    await clips.cover(num, Buffer.from(COVER));
+    await clips.add(num, 0, Buffer.from(body));
+    assert.equal(await clips.publish(JSON.parse(clipOf(num, body, { fought: today - 5 * DAY, made: today, ...extra }))), true);
+  };
+  const putMontage = async (num, extra = {}) => {
+    const body = `montage-${num}`;
+    await montages.cover(num, Buffer.from(COVER));
+    await montages.add(num, 0, Buffer.from(body));
+    assert.equal(await montages.publish({
+      number: num, made: today, seconds: 340, from: 1, to: 2, bytes: body.length, sha256: sha(body),
+      fights: [{ at: 10, clip: 1, name: "Mage Misha", class: "Mage", level: 55, zone: "Felwood", beaten: ["level 55 Rogue"] }],
+      ...extra,
+    }), true);
+  };
+
+  // Clip 1: qualifying win used in an OLD SHARED montage (no `character`) -> still protected!
+  await putClip(1, { level: 55, beaten: ["level 55 Rogue"] });
+  // Clip 2: qualifying win not yet in any montage -> protected!
+  await putClip(2, { level: 55, beaten: ["level 54 Mage"] });
+  // Clip 3: loss -> NOT a candidate, expires at 3 days!
+  await putClip(3, { outcome: "lost", level: 55, beaten: ["level 55 Priest"] });
+  // Clip 4: low-level stomp (-8) -> NOT a candidate, expires at 3 days!
+  await putClip(4, { level: 55, beaten: ["level 47 Warrior"] });
+  // Clip 5: qualifying win marked as surplus by the bridge -> expires at 3 days!
+  await putClip(5, { level: 55, beaten: ["level 55 Druid"] });
+
+  await putMontage(1); // old shared montage (no character)
+  await montages.setFootage({
+    seconds: 120, fights: 2, wanted: 300,
+    characters: [{ name: "Mage Misha", class: "Mage", lane: "A", seconds: 120, wanted: 300, fights: 2, missingSeconds: 180 }],
+    surplus: [5],
+  });
+
+  const firstSweep = await clips.expire();
+  assert.deepEqual(firstSweep.deleted.sort((a, b) => a - b), [3, 4, 5], "losses, stomps and surplus expire; waiting candidates and old-shared clips stay");
+  assert.deepEqual(clips.list.map((c) => c.number), [2, 1]);
+
+  // Now publish a SOLO montage for Mage Misha using clip 1 (with Marlow's title + wishes metadata preserved)
+  const wishId = "ab".repeat(16);
+  await putMontage(8, { character: "Mage Misha", part: 1, class: "Mage", lane: "A", title: "Frostbite", wishes: [wishId, "bad-id"] });
+  const solo = montages.list.find((m) => m.number === 8);
+  assert.deepEqual([solo.character, solo.part, solo.class, solo.lane, solo.title, solo.wishes], ["Mage Misha", 1, "Mage", "A", "Frostbite", [wishId]]);
+  const shared = montages.list.find((m) => m.number === 1);
+  assert.equal(shared.character, undefined, "old shared montage keeps character absent");
+
+  const secondSweep = await clips.expire();
+  assert.deepEqual(secondSweep.deleted, [1], "clip 1 expires once its solo montage is published; clip 2 still waits");
+  assert.deepEqual(clips.list.map((c) => c.number), [2]);
+});
+
+test("server reports disk warning when free space drops below threshold", async () => {
+  const tight = await new Montages({ folder: join(folder, "tight"), freeBytes: async () => 8e9 }).open();
+  const warn = await tight.serverDiskWarning();
+  assert.match(warn, /8\.0 GB free/);
+  const roomy = await new Montages({ folder: join(folder, "roomy"), freeBytes: async () => 80e9 }).open();
+  assert.equal(await roomy.serverDiskWarning(), "");
+});

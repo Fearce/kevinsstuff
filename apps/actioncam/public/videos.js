@@ -27,15 +27,57 @@
   };
   const outcome = ({ outcome }) => (outcome === "split" ? "1v2 (won + fell)" : outcome.charAt(0).toUpperCase() + outcome.slice(1));
 
+  const montageClass = (m) => m.class || (m.character ? (m.fights?.[0]?.class || "") : "");
+  const montageHeading = (m) => {
+    const base = m.character ? `${m.character} ${m.part || 1}` : `Montage ${m.number}`;
+    return m.title ? `${base}: ${m.title}` : base;
+  };
+
   async function load(root) {
     const answer = await fetch(`${root}montages.json`, { cache: "no-store" });
     if (answer.status === 401) { location.href = root || "./"; return null; }
     return answer.ok ? answer.json() : null;
   }
 
-  /** What is still missing for the next montage. */
-  function next({ montages, footage }) {
-    if (!footage?.wanted) return null;
+  /** Progress towards the next per-character two-song montage (filtered by selected class when active). */
+  function next({ montages, footage }, selectedClass) {
+    const chars = Array.isArray(footage?.characters) ? footage.characters : null;
+    if (chars) {
+      const visible = chars.filter((row) => !selectedClass || row.class === selectedClass);
+      if (visible.length === 0) return null;
+      const wrap = make("div", "next next-chars");
+      const heading = selectedClass ? `Next ${selectedClass} montages` : "Progress towards next montages";
+      wrap.append(make("h3", "next-head", heading));
+      const list = make("ul", "next-list");
+      for (const row of visible) {
+        const wanted = row.wanted || 300;
+        const missing = Number.isFinite(row.missingSeconds) ? row.missingSeconds : Math.max(0, wanted - row.seconds);
+        const item = make("li", "next-item");
+        if (row.class) item.dataset.class = row.class.toLowerCase();
+        const top = make("div", "next-top");
+        const who = make("span", "next-who");
+        who.append(make("strong", "cls-name", row.name));
+        if (row.class) {
+          const pill = make("span", "cls-pill", row.class);
+          pill.dataset.class = row.class.toLowerCase();
+          who.append(pill);
+        }
+        if (row.lane) who.append(make("span", "next-lane", `Lane ${row.lane}`));
+        const stat = missing === 0
+          ? `${clock(row.seconds)} / ${clock(wanted)} · ${count(row.fights, "win")} · Ready`
+          : `${clock(row.seconds)} / ${clock(wanted)} · ${count(row.fights, "win")} · ${clock(missing)} left`;
+        top.append(who, make("span", "next-stat", stat));
+        const bar = make("progress");
+        bar.max = wanted;
+        bar.value = Math.min(wanted, row.seconds);
+        bar.setAttribute("aria-label", `${row.name} progress towards next montage`);
+        item.append(top, bar);
+        list.append(item);
+      }
+      wrap.append(list);
+      return wrap;
+    }
+    if (!footage?.wanted || selectedClass) return null;
     const minutes = Math.round(footage.wanted / 60);
     const box = make("div", "next");
     const name = montages.length === 0 ? "The first montage" : "The next montage";
@@ -69,8 +111,9 @@
     if (last < str.length) parent.append(document.createTextNode(str.slice(last)));
   }
 
-  function card(kind, video, title, facts, { colorAfter = "" } = {}) {
+  function card(kind, video, title, facts, { colorAfter = "", cls = "", badge = "", character = "" } = {}) {
     const item = make("li");
+    if (cls) item.dataset.class = cls.toLowerCase();
     const go = link(`${kind}/${video.number}`);
     const cover = make("span", "cover");
     const picture = make("img");
@@ -88,13 +131,28 @@
     } else {
       titleEl.textContent = title;
     }
-    go.append(cover, titleEl, make("span", "facts", facts));
+    const metaEl = make("span", "facts");
+    if (badge) {
+      const pill = make("span", "cls-pill", badge);
+      if (cls) pill.dataset.class = cls.toLowerCase();
+      metaEl.append(pill);
+      if (character && !title.includes(character)) metaEl.append(document.createTextNode(` ${character}`));
+      metaEl.append(document.createTextNode(` · ${facts}`));
+    } else {
+      metaEl.textContent = facts;
+    }
+    go.append(cover, titleEl, metaEl);
     item.append(go);
     return item;
   }
 
-  const montageCard = (montage) => card("montages", montage, `Montage ${montage.number}`, `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`);
-  const clipCard = (clip) => card("clips", clip, `${clip.name} `, [outcome(clip), `Lane ${clip.lane}`, clip.zone, day(clip.fought)].filter(Boolean).join(" · "), { colorAfter: beats(clip) });
+  const soloCard = (montage) => {
+    const cls = montageClass(montage);
+    const facts = [count(montage.fights.length, "fight") + " won", span(montage.from, montage.to), montage.lane ? `Lane ${montage.lane}` : ""].filter(Boolean).join(" · ");
+    return card("montages", montage, montageHeading(montage), facts, { cls, badge: cls, character: montage.character });
+  };
+  const sharedCard = (montage) => card("montages", montage, montageHeading(montage), `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`);
+  const clipCard = (clip) => card("clips", clip, `${clip.name} `, [outcome(clip), `Lane ${clip.lane}`, clip.zone, day(clip.fought)].filter(Boolean).join(" · "), { colorAfter: beats(clip), cls: clip.class });
 
   function grid(cards) {
     const list = make("ul");
@@ -102,12 +160,71 @@
     return list;
   }
 
-  function montageShelf(section, all) {
-    const words = next(all);
-    section.replaceChildren(make("h2", "", "PvP montages"));
-    if (all.montages.length > 0) section.append(grid(all.montages.map(montageCard)));
-    if (words) section.append(words);
-    section.hidden = all.montages.length === 0 && !words;
+  let selectedClass = "";
+  function montageShelf(section, data) {
+    const solo = data.montages.filter((m) => Boolean(m.character));
+    const shared = data.montages.filter((m) => !m.character);
+    const chars = Array.isArray(data.footage?.characters) ? data.footage.characters : [];
+    const classes = [...new Set([
+      ...solo.map(montageClass),
+      ...chars.map((c) => c.class),
+      ...data.clips.map((c) => c.class),
+    ].filter(Boolean))].sort();
+    if (selectedClass && !classes.includes(selectedClass)) selectedClass = "";
+
+    const head = make("div", "head");
+    head.append(make("h2", "", "PvP montages"));
+    if (classes.length > 0) {
+      const bar = make("div", "class-filter");
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "Filter montages by class");
+      const addChip = (label, value) => {
+        const btn = make("button", "cls-chip", label);
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", String(selectedClass === value));
+        if (value) btn.dataset.class = value.toLowerCase();
+        if (selectedClass === value) btn.classList.add("active");
+        btn.addEventListener("click", () => {
+          selectedClass = value;
+          montageShelf(section, data);
+        });
+        bar.append(btn);
+      };
+      addChip("All classes", "");
+      for (const cls of classes) addChip(cls, cls);
+      head.append(bar);
+    }
+
+    const children = [head];
+    const warn = data.diskWarning || data.footage?.diskWarning;
+    if (warn) {
+      const banner = make("p", "disk-warn", warn);
+      banner.setAttribute("role", "status");
+      children.push(banner);
+    }
+
+    const visibleSolo = solo.filter((m) => !selectedClass || montageClass(m) === selectedClass);
+    if (visibleSolo.length > 0) {
+      children.push(grid(visibleSolo.map(soloCard)));
+    } else if (selectedClass) {
+      children.push(make("p", "empty-class", `No ${selectedClass} montages yet. Once a ${selectedClass} has enough PvP wins for a full two-song montage, it appears here.`));
+    }
+
+    const progress = next(data, selectedClass);
+    if (progress) children.push(progress);
+
+    if (shared.length > 0 && !selectedClass) {
+      const old = make("div", "old-shared");
+      old.append(
+        make("h3", "", "Old shared montages"),
+        make("p", "old-note", "Historical multi-character montages kept from before per-character reels."),
+        grid(shared.map(sharedCard)),
+      );
+      children.push(old);
+    }
+
+    section.replaceChildren(...children);
+    section.hidden = data.montages.length === 0 && !progress && !warn;
   }
 
   /** Every fight, the newest first, a dozen at a time. */
@@ -256,11 +373,11 @@
 
   let drawn = "";
   async function shelves() {
-    const all = await load("");
-    if (!all || JSON.stringify(all) === drawn) return;
-    drawn = JSON.stringify(all);
-    montageShelf(at("montages"), all);
-    clipShelf(at("clips"), all.clips);
+    const data = await load("");
+    if (!data || JSON.stringify(data) === drawn) return;
+    drawn = JSON.stringify(data);
+    montageShelf(at("montages"), data);
+    clipShelf(at("clips"), data.clips);
   }
 
   let pvpDrawn = "";
@@ -295,8 +412,11 @@
 
   function montagePage(film, montage, clips) {
     const known = new Set(clips.map((clip) => clip.number));
-    at("title").textContent = `PvP montage ${montage.number}`;
-    at("about").textContent = `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`;
+    const cls = montageClass(montage);
+    at("title").textContent = montageHeading(montage);
+    at("about").textContent = montage.character
+      ? [cls, `${count(montage.fights.length, "fight")} won`, span(montage.from, montage.to)].filter(Boolean).join(" · ")
+      : `Old shared montage · ${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`;
     const rows = montage.fights.map((fight) => {
       const row = make("li");
       if (fight.class) row.dataset.class = fight.class.toLowerCase();
@@ -342,7 +462,7 @@
       fact.append(make("dt", "", name), make("dd", "", value));
       return fact;
     }));
-    const uses = montages.flatMap((montage) => montage.fights.filter((fight) => fight.clip === clip.number).map((fight) => link(`../montages/${montage.number}#t=${fight.at}`, `montage ${montage.number}`)));
+    const uses = montages.flatMap((montage) => montage.fights.filter((fight) => fight.clip === clip.number).map((fight) => link(`../montages/${montage.number}#t=${fight.at}`, montageHeading(montage))));
     at("used").replaceChildren("Also in ", ...uses.flatMap((a, i) => (i ? [", ", a] : [a])));
     at("used").hidden = uses.length === 0;
     const sorted = [...clips].sort((a, b) => a.fought - b.fought);
@@ -367,7 +487,7 @@
     }
     if (kind === "clips") clipPage(video, everything);
     else montagePage(film, video, everything.clips);
-    const title = kind === "clips" ? `${video.name} ${beats(video)}` : `PvP montage ${number}`;
+    const title = kind === "clips" ? `${video.name} ${beats(video)}` : montageHeading(video);
     document.title = title;
     film.poster = `${number}.jpg`;
     film.src = `${number}.mp4`;

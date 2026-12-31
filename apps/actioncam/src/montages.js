@@ -4,10 +4,12 @@ import { appendFile, mkdir, readdir, readFile, rename, rm, stat, statfs, writeFi
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 
-/** A clip is deleted this long after its fight (owner, 30 December 2026). Montages stay. */
+/** A non-candidate or already-used clip is deleted this long after its fight (owner, 30 December 2026). Montages stay. */
 export const KEEP_CLIPS_MS = 3 * 24 * 3_600_000;
 /** The disk is shared with other sites: with less than this free no video is taken. The PC keeps it and tries again. */
 const LEAST_FREE = 5e9;
+/** Warn before the server disk hits LEAST_FREE (10 GB free). */
+export const SERVER_DISK_WARN_FREE = 10e9;
 
 const text = (value, most) => String(value ?? "").slice(0, most);
 const number = (value) => (Number.isFinite(value) && value >= 0 ? value : 0);
@@ -18,11 +20,28 @@ const fighters = (fight) => ({
   beaten: (Array.isArray(fight?.beaten) ? fight.beaten : []).slice(0, 10).map((who) => text(who, 60)),
 });
 
-/** Only what the page draws, in the shape it expects. */
-const cleanMontage = (about) => ({
-  ...file(about), from: number(about.from), to: number(about.to),
-  fights: (Array.isArray(about.fights) ? about.fights : []).slice(0, 200).map((fight) => ({ at: number(fight?.at), clip: number(fight?.clip), ...fighters(fight) })),
-});
+/** Only what the page draws, in the shape it expects. Old shared montages omit `character` and `part`. */
+const cleanMontage = (about) => {
+  const character = text(about.character, 40).trim();
+  const part = Number.isInteger(about.part) && about.part > 0 ? about.part : 0;
+  const cls = text(about.class, 20).trim();
+  const lane = text(about.lane, 12).trim();
+  const title = text(about.title, 60).trim();
+  const wishes = (Array.isArray(about.wishes) ? about.wishes : [])
+    .filter((id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id))
+    .slice(0, 3);
+  return {
+    ...file(about),
+    ...(character && { character }),
+    ...(part && { part }),
+    ...(cls && { class: cls }),
+    ...(lane && { lane }),
+    ...(title && { title }),
+    ...(wishes.length > 0 && { wishes }),
+    from: number(about.from), to: number(about.to),
+    fights: (Array.isArray(about.fights) ? about.fights : []).slice(0, 200).map((fight) => ({ at: number(fight?.at), clip: number(fight?.clip), ...fighters(fight) })),
+  };
+};
 const cleanClip = (about) => ({ ...file(about), fought: number(about.fought), outcome: text(about.outcome, 12), lowest: Number.isFinite(about.lowest) ? about.lowest : null, ...fighters(about) });
 
 const sizeOf = (path) => stat(path).then((found) => found.size, () => 0);
@@ -46,6 +65,10 @@ class Videos {
     this.#folder = folder;
     this.#clean = clean;
     this.#free = freeBytes;
+  }
+
+  freeBytes() {
+    return this.#free();
   }
 
   async open() {
@@ -163,32 +186,51 @@ class Videos {
   }
 }
 
-/** One fight each, whole, for three days. */
+/** One fight each, whole. Montage candidates stay until their solo montage is published; others go after three days. */
 export class Clips extends Videos {
+  #montages;
   #most;
   #now;
 
-  constructor({ folder, mostBytes = 12e9, now = Date.now, ...options }) {
+  constructor({ folder, montages = null, mostBytes = 12e9, now = Date.now, ...options }) {
     super({ folder, clean: cleanClip, ...options });
+    this.#montages = montages;
     this.#most = mostBytes;
     this.#now = now;
   }
 
-  /** Should three days be more than fits, the oldest go earlier. The newest always stays. */
+  /**
+   * Protects qualifying wins waiting for their character's solo montage, even while the PC bridge is offline.
+   * Old shared montages (no `character`) do not consume candidate clips; once a solo montage publishes them, or
+   * the bridge marks them surplus, they follow the three-day rule.
+   */
+  protectedClip(video) {
+    if (!this.#montages || !video || video.outcome === "lost") return false;
+    const beaten = Array.isArray(video.beaten) ? video.beaten : [];
+    if (beaten.length === 0) return false;
+    const levels = beaten.map((who) => Number(/^level (\d+)/i.exec(who)?.[1] ?? 0)).filter((lvl) => lvl > 0);
+    if (levels.length > 0 && video.level > 0 && Math.max(...levels) <= video.level - 8) return false;
+    if (this.#montages.footage?.surplus?.includes(video.number)) return false;
+    return !this.#montages.list.some((m) => Boolean(m.character) && m.fights.some((f) => f.clip === video.number));
+  }
+
+  /** Should three days be more than fits, the oldest non-candidates go earlier. The newest always stays. */
   async settle() {
     let bytes = 0;
     for (const [i, video] of this.list.entries()) {
       bytes += video.bytes;
-      if (i > 0 && bytes > this.#most) await this.remove(video.number);
+      if (i > 0 && bytes > this.#most && !this.protectedClip(video)) await this.remove(video.number);
     }
   }
 
-  /** Deletes the clips of fights three days back. One that does not say when it was fought stays, and is named. */
+  /** Deletes non-candidate and already-used clips of fights three days back. Candidate clips stay until their solo montage exists. */
   async expire() {
     const before = this.#now() - KEEP_CLIPS_MS;
     const deleted = [];
     const unclear = [];
-    for (const { number: id, fought } of this.list) {
+    for (const video of this.list) {
+      if (this.protectedClip(video)) continue;
+      const { number: id, fought } = video;
       if (!fought) unclear.push(id);
       else if (fought < before && (await this.remove(id))) deleted.push(id);
     }
@@ -196,14 +238,16 @@ export class Clips extends Videos {
   }
 }
 
-/** The best fights, three to five minutes of them. None is ever deleted to make room. */
+/** Per-character two-song montages (plus historical old shared montages). None is ever deleted to make room. */
 export class Montages extends Videos {
   #status;
   #footage = null;
+  #warnFree;
 
-  constructor({ folder, ...options }) {
+  constructor({ folder, warnFreeBytes = SERVER_DISK_WARN_FREE, ...options }) {
     super({ folder, clean: cleanMontage, ...options });
     this.#status = join(folder, "footage.json");
+    this.#warnFree = warnFreeBytes;
   }
 
   async open() {
@@ -212,13 +256,30 @@ export class Montages extends Videos {
     return this;
   }
 
-  /** How much is filmed for the next one. */
+  /** How much is filmed for the next per-character montages. */
   get footage() {
     return this.#footage;
   }
 
+  async serverDiskWarning() {
+    const free = await this.freeBytes().catch(() => Infinity);
+    return free < this.#warnFree ? `ActionCam server disk getting tight: only ${(free / 1e9).toFixed(1)} GB free` : "";
+  }
+
   async setFootage(status) {
     const next = { seconds: number(status?.seconds), fights: number(status?.fights), wanted: number(status?.wanted) };
+    if (Array.isArray(status?.characters)) {
+      next.characters = status.characters.slice(0, 500).map((row) => ({
+        name: text(row?.name, 40), class: text(row?.class, 20), lane: text(row?.lane, 12),
+        seconds: number(row?.seconds), wanted: number(row?.wanted), fights: number(row?.fights),
+        ...(Number.isFinite(row?.missingSeconds) && row.missingSeconds >= 0 ? { missingSeconds: Math.round(row.missingSeconds) } : {}),
+      }));
+    }
+    if (Array.isArray(status?.surplus)) {
+      next.surplus = status.surplus.filter(Number.isSafeInteger).slice(0, 2000);
+    }
+    const diskWarning = text(status?.diskWarning, 200).trim();
+    if (diskWarning) next.diskWarning = diskWarning;
     if (JSON.stringify(next) === JSON.stringify(this.#footage)) return;
     this.#footage = next;
     await writeFile(this.#status, JSON.stringify(next));
