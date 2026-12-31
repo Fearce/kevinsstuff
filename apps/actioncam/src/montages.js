@@ -36,6 +36,7 @@ const cleanMontage = (about) => {
     ...(part && { part }),
     ...(cls && { class: cls }),
     ...(lane && { lane }),
+    ...(about.finale === true && { finale: true }),
     ...(title && { title }),
     ...(wishes.length > 0 && { wishes }),
     from: number(about.from), to: number(about.to),

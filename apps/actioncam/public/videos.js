@@ -148,7 +148,7 @@
 
   const soloCard = (montage) => {
     const cls = montageClass(montage);
-    const facts = [count(montage.fights.length, "fight") + " won", span(montage.from, montage.to), montage.lane ? `Lane ${montage.lane}` : ""].filter(Boolean).join(" · ");
+    const facts = [montage.finale ? "Level 60 Finale" : "", count(montage.fights.length, "fight") + " won", span(montage.from, montage.to), montage.lane ? `Lane ${montage.lane}` : ""].filter(Boolean).join(" · ");
     return card("montages", montage, montageHeading(montage), facts, { cls, badge: cls, character: montage.character });
   };
   const sharedCard = (montage) => card("montages", montage, montageHeading(montage), `${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`);
@@ -415,7 +415,7 @@
     const cls = montageClass(montage);
     at("title").textContent = montageHeading(montage);
     at("about").textContent = montage.character
-      ? [cls, `${count(montage.fights.length, "fight")} won`, span(montage.from, montage.to)].filter(Boolean).join(" · ")
+      ? [montage.finale ? "Level 60 Finale" : "", cls, `${count(montage.fights.length, "fight")} won`, span(montage.from, montage.to)].filter(Boolean).join(" · ")
       : `Old shared montage · ${count(montage.fights.length, "fight")} won · ${span(montage.from, montage.to)}`;
     const rows = montage.fights.map((fight) => {
       const row = make("li");

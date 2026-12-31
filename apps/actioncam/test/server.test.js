@@ -712,9 +712,9 @@ test("candidate clips stay past three days until a solo montage uses them, while
 
   // Now publish a SOLO montage for Mage Misha using clip 1 (with Marlow's title + wishes metadata preserved)
   const wishId = "ab".repeat(16);
-  await putMontage(8, { character: "Mage Misha", part: 1, class: "Mage", lane: "A", title: "Frostbite", wishes: [wishId, "bad-id"] });
+  await putMontage(8, { character: "Mage Misha", part: 1, class: "Mage", lane: "A", finale: true, title: "Frostbite", wishes: [wishId, "bad-id"] });
   const solo = montages.list.find((m) => m.number === 8);
-  assert.deepEqual([solo.character, solo.part, solo.class, solo.lane, solo.title, solo.wishes], ["Mage Misha", 1, "Mage", "A", "Frostbite", [wishId]]);
+  assert.deepEqual([solo.character, solo.part, solo.class, solo.lane, solo.finale, solo.title, solo.wishes], ["Mage Misha", 1, "Mage", "A", true, "Frostbite", [wishId]]);
   const shared = montages.list.find((m) => m.number === 1);
   assert.equal(shared.character, undefined, "old shared montage keeps character absent");
 
