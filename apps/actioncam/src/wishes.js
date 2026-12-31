@@ -513,7 +513,7 @@ export class Wishes {
   snapshot() {
     const queue = this.#state.wishes
       .filter((w) => w.status === "queued" && w.remaining > 0)
-      .sort((a, b) => (this.#state.viewerLastServed[a.viewer] ?? 0) - (this.#state.viewerLastServed[b.viewer] ?? 0) || a.at - b.at)
+      .sort((a, b) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || (this.#state.viewerLastServed[a.viewer] ?? 0) - (this.#state.viewerLastServed[b.viewer] ?? 0) || a.at - b.at)
       .map(publicWish);
     const pending = this.#state.wishes.filter((w) => w.status === "pending_approval").map(publicWish);
     const recent = this.#state.wishes.filter((w) => w.status === "expired" || w.status === "approved_permanent" || w.status === "rejected_permanent").slice(-20).reverse().map(publicWish);
@@ -632,7 +632,37 @@ export class Wishes {
     };
   }
 
-  /** PC bridge claims the next fair queued suggestion for a montage. */
+  /** Owner-submitted priority wish (from GGO/PC token): bypasses viewer rate limits and jumps ahead of viewer queue. */
+  async addOwner(payload = {}) {
+    const now = this.#now();
+    const dur = Number(payload.duration) === 2 ? 2 : 1;
+    const settings = { ...parseTextToSettings(payload.text ?? ""), ...cleanSettings(payload.settings ?? {}) };
+    if (Object.keys(settings).length === 0) {
+      return { ok: false, status: 400, reason: "no_supported_setting", message: "Specify at least one montage setting." };
+    }
+    const summary = cleanLine(payload.summary, 180) || Object.entries(settings).map(([k, v]) => `${k}: ${v}`).join(" · ").slice(0, 180);
+    const wish = {
+      id: randomBytes(16).toString("hex"),
+      at: now,
+      viewer: "owner:ggo",
+      name: cleanLine(payload.name, 24) || "Kevin",
+      nameClean: true,
+      priority: true,
+      status: "queued",
+      duration: dur,
+      remaining: dur,
+      settings,
+      summary,
+      flags: [],
+      sig: digest(`owner|${summary}|${now}`),
+      usedIn: [],
+    };
+    this.#state.wishes = [...this.#state.wishes, wish].slice(-MOST_KEPT);
+    await this.#changed();
+    return { ok: true, status: 200, verdict: "accepted", wish: publicWish(wish) };
+  }
+
+  /** PC bridge claims the next fair queued suggestion for a montage (owner priority wishes always go first). */
   async take({ character = "", class: cls = "", lane = "", number = null } = {}) {
     if (!this.#state.enabled) return { settings: {}, ids: [], credits: [] };
     const key = number !== null && number !== undefined ? String(number) : null;
@@ -642,7 +672,7 @@ export class Wishes {
     }
     const candidates = this.#state.wishes
       .filter((w) => w.status === "queued" && w.remaining > 0 && matchesTarget(w, { character, class: cls, lane }))
-      .sort((a, b) => (this.#state.viewerLastServed[a.viewer] ?? 0) - (this.#state.viewerLastServed[b.viewer] ?? 0) || a.at - b.at);
+      .sort((a, b) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)) || (this.#state.viewerLastServed[a.viewer] ?? 0) - (this.#state.viewerLastServed[b.viewer] ?? 0) || a.at - b.at);
     const chosen = candidates[0];
     if (!chosen) return { settings: {}, ids: [], credits: [] };
     chosen.remaining = Math.max(0, chosen.remaining - 1);

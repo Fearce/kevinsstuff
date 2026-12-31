@@ -167,3 +167,23 @@ test("lane F-2 targeting, class parsing, number-less take(), and dynamic credit 
   assert.equal(await wishesStore.remove(f2.wish.id), true);
   assert.equal(wishesStore.decorateMontages([{ number: 8, character: "Jagter Fjabbe", part: 1, wishes: [f2.wish.id], fights: [] }])[0].wishesUsed, undefined);
 });
+
+test("owner priority wishes jump ahead of viewer queue and reject viewer cookies", async () => {
+  const cookie = await signIn();
+  assert.equal((await get("/ingest/wishes/owner", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ text: "noir look" }) })).status, 401);
+
+  const v = await (await get("/wishes", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ name: "Viewer", text: "warm look" }) })).json();
+  assert.equal(v.verdict, "accepted");
+
+  const owner = await (await get("/ingest/wishes/owner", { method: "POST", headers: { ...pc, "content-type": "application/json" }, body: JSON.stringify({ text: "frost synthwave hype", duration: 1 }) })).json();
+  assert.equal(owner.ok, true);
+
+  // Owner wish is taken BEFORE the earlier viewer wish
+  const first = await (await get("/ingest/wishes/take", { method: "POST", headers: { ...pc, "content-type": "application/json" }, body: JSON.stringify({ character: "Mage Misha", class: "Mage", lane: "A" }) })).json();
+  assert.deepEqual(first.ids, [owner.wish.id]);
+  assert.equal(first.settings.look, "frost");
+
+  // Viewer wish is still served right after
+  const second = await (await get("/ingest/wishes/take", { method: "POST", headers: { ...pc, "content-type": "application/json" }, body: JSON.stringify({ character: "Mage Misha", class: "Mage", lane: "A" }) })).json();
+  assert.deepEqual(second.ids, [v.wish.id]);
+});

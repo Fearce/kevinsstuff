@@ -345,6 +345,10 @@ export function createCamServer({
     const body = (await readJson(req, MAX_STATUS)) ?? {};
     if (path === "wishes/settings") return json(res, 200, { enabled: await wishes.setEnabled(body.enabled) });
     if (path === "wishes/take") return json(res, 200, await wishes.take(body));
+    if (path === "wishes/owner") {
+      const resOwner = await wishes.addOwner(body);
+      return json(res, resOwner.status, resOwner);
+    }
     if (path === "wishes/montage-title") {
       if (!Number.isInteger(body.number) || body.number < 1) throw new HttpError(400, "bad montage number");
       await wishes.recordMontageTitle(body.number, body.title, body.ids);

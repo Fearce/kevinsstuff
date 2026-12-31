@@ -175,7 +175,7 @@
         optSelect("wish-foe", "Prefer enemy class", [["any", "Any"], ["warrior", "Warrior"], ["paladin", "Paladin"], ["hunter", "Hunter"], ["rogue", "Rogue"], ["priest", "Priest"], ["shaman", "Shaman"], ["mage", "Mage"], ["warlock", "Warlock"], ["druid", "Druid"]]),
         optSelect("wish-order", "Order", [["dramatic", "Dramatic arc"], ["chronological", "Chronological"], ["reverse", "Newest first"], ["escalating", "Best fight last"]]),
         optSelect("wish-pace", "Pace", [["normal", "Normal"], ["fast", "Fast"], ["hype", "Hype"], ["relaxed", "Relaxed"]]),
-        optSelect("wish-length", "Length (5–8 min)", [["default", "Default (~6.5m)"], ["short", "Shorter (5–6m)"], ["long", "Longer (7–8m)"]]),
+        optSelect("wish-length", "Length (4–10 min)", [["default", "Default (~7m)"], ["short", "Shorter (4–6m)"], ["long", "Longer (8–10m)"]]),
         optSelect("wish-effects", "Effects", [["standard", "Standard"], ["minimal", "Minimal"], ["heavy", "Heavy"], ["retro", "Retro 2009"], ["clean", "Clean"]]),
         optSelect("wish-look", "Look", [["default", "Default"], ["warm", "Warm"], ["frost", "Frost"], ["fel", "Fel green"], ["shadow", "Shadow"], ["gold", "Gold"], ["noir", "Noir"]]),
         optSelect("wish-music", "Approved music", musicOpts),
