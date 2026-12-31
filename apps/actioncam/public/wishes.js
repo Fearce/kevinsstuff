@@ -173,7 +173,7 @@
         optSelect("wish-theme", "Theme", [["default", "Default"], ["classic2009", "Classic 2009"], ["clutch", "Clutch"], ["underdog", "Underdog"], ["arena", "Arena"], ["raidboss", "Raid boss"], ["chill", "Chill"], ["chaos", "Chaos"]]),
         optSelect("wish-fights", "Fight focus", [["best", "Default (best)"], ["clutch", "Low-HP clutches"], ["upsets", "Level upsets"], ["outnumbered", "1v2+ outnumbered"], ["fast", "Quick kills"], ["flawless", "Flawless wins"], ["newest", "Newest"], ["oldest", "Oldest"]]),
         optSelect("wish-foe", "Prefer enemy class", [["any", "Any"], ["warrior", "Warrior"], ["paladin", "Paladin"], ["hunter", "Hunter"], ["rogue", "Rogue"], ["priest", "Priest"], ["shaman", "Shaman"], ["mage", "Mage"], ["warlock", "Warlock"], ["druid", "Druid"]]),
-        optSelect("wish-order", "Order", [["dramatic", "Dramatic arc"], ["chronological", "Chronological"], ["reverse", "Newest first"], ["escalating", "Best fight last"]]),
+        optSelect("wish-order", "Order", [["progression", "Level progression (default)"], ["dramatic", "Dramatic arc"], ["chronological", "Chronological"], ["reverse", "Newest first"], ["escalating", "Best fight last"]]),
         optSelect("wish-pace", "Pace", [["normal", "Normal"], ["fast", "Fast"], ["hype", "Hype"], ["relaxed", "Relaxed"]]),
         optSelect("wish-length", "Length (4–10 min)", [["default", "Default (~7m)"], ["short", "Shorter (4–6m)"], ["long", "Longer (8–10m)"]]),
         optSelect("wish-effects", "Effects", [["standard", "Standard"], ["minimal", "Minimal"], ["heavy", "Heavy"], ["retro", "Retro 2009"], ["clean", "Clean"]]),
@@ -209,7 +209,7 @@
           theme: at("wish-theme")?.value || "default",
           fights: at("wish-fights")?.value || "best",
           foe: at("wish-foe")?.value || "any",
-          order: at("wish-order")?.value || "dramatic",
+          order: at("wish-order")?.value || "progression",
           pace: at("wish-pace")?.value || "normal",
           length: at("wish-length")?.value || "default",
           effects: at("wish-effects")?.value || "standard",
@@ -217,7 +217,7 @@
           music: at("wish-music")?.value || "auto",
           title: at("wish-title")?.value || "",
         };
-        const skipDefaults = { class: "any", theme: "default", fights: "best", foe: "any", order: "dramatic", pace: "normal", length: "default", effects: "standard", look: "default", music: "auto" };
+        const skipDefaults = { class: "any", theme: "default", fights: "best", foe: "any", order: "progression", pace: "normal", length: "default", effects: "standard", look: "default", music: "auto" };
         const settings = Object.fromEntries(
           Object.entries(rawSettings).filter(([k, v]) => v && v !== skipDefaults[k]),
         );
@@ -244,7 +244,7 @@
             if (at("wish-character")) at("wish-character").value = "";
             for (const [id, def] of [
               ["wish-duration", "1"], ["wish-class", "any"], ["wish-theme", "default"], ["wish-fights", "best"],
-              ["wish-foe", "any"], ["wish-order", "dramatic"], ["wish-pace", "normal"], ["wish-length", "default"],
+              ["wish-foe", "any"], ["wish-order", "progression"], ["wish-pace", "normal"], ["wish-length", "default"],
               ["wish-effects", "standard"], ["wish-look", "default"], ["wish-music", "auto"],
             ]) {
               if (at(id)) at(id).value = def;

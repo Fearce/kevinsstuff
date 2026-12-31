@@ -55,7 +55,7 @@ export const ALLOWED = Object.freeze({
   class: new Set(["any", "warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"]),
   fights: new Set(["best", "clutch", "upsets", "outnumbered", "fast", "flawless", "newest", "oldest"]),
   foe: new Set(["any", "warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"]),
-  order: new Set(["dramatic", "chronological", "reverse", "escalating"]),
+  order: new Set(["progression", "dramatic", "chronological", "reverse", "escalating"]),
   pace: new Set(["normal", "fast", "hype", "relaxed"]),
   length: new Set(["default", "short", "long"]),
   effects: new Set(["standard", "minimal", "heavy", "retro", "clean"]),
@@ -168,7 +168,7 @@ const DEFAULTS = Object.freeze({
   class: "any",
   fights: "best",
   foe: "any",
-  order: "dramatic",
+  order: "progression",
   pace: "normal",
   length: "default",
   effects: "standard",
@@ -218,7 +218,8 @@ export function parseTextToSettings(text) {
     || /\b(?:feature|featuring|focus\s+on|only)\s+(?:the\s+|a\s+)?(warrior|paladin|hunter|rogue|priest|shaman|mage|warlock|druid)s?\b/.exec(low);
   if (heroClassMatch) s.class = heroClassMatch[1];
 
-  if (/\b(chronological|in\s+order|time\s+order)\b/.test(low)) s.order = "chronological";
+  if (/\b(dramatic|dramatic\s+arc|highlight\s+arc)\b/.test(low)) s.order = "dramatic";
+  else if (/\b(chronological|in\s+order|time\s+order)\b/.test(low)) s.order = "chronological";
   else if (/\b(reverse\s+order|newest\s+first|backwards)\b/.test(low)) s.order = "reverse";
   else if (/\b(escalat|build\s+up|save\s+best|best\s+last)\b/.test(low)) s.order = "escalating";
 
