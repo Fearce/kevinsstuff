@@ -7,6 +7,7 @@ import { Gate, tokenCheck } from "./gate.js";
 import { Clips, Montages } from "./montages.js";
 import { PvpLog } from "./pvp.js";
 import { createCamServer } from "./server.js";
+import { Wishes } from "./wishes.js";
 
 const { env } = process;
 const port = Number(env.PORT ?? 8080);
@@ -22,11 +23,13 @@ const kept = (name) => (env.MONTAGES_DIR ? join(env.MONTAGES_DIR, name) : null);
 const comments = await new Comments({ file: kept("comments.json") }).open();
 const chat = await new Chat({ file: kept("chat.json"), log: (error) => console.error(error) }).open();
 const pvp = await new PvpLog({ file: kept("pvp.json") }).open();
+const wishes = await new Wishes({ file: kept("wishes.json") }).open();
 
 const server = createCamServer({
   montages,
   clips,
   pvp,
+  wishes,
   comments,
   chat,
   gate: new Gate({ passwordHash: env.ACTIONCAM_PASSWORD_HASH, secret: env.ACTIONCAM_SECRET }),

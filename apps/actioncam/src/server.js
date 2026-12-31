@@ -12,6 +12,7 @@ import { COOKIE } from "./gate.js";
 import { KEEP_CLIPS_MS, range } from "./montages.js";
 import { Stream } from "./stream.js";
 import { Votes } from "./votes.js";
+import { Wishes } from "./wishes.js";
 
 const MAX_FORM = 2_000;
 const MAX_NOTE = 8_000;
@@ -201,7 +202,7 @@ function cleanShow(show) {
 
 export function createCamServer({
   gate, isPc, publicDir, base = "/actioncam", secure = true, release = null, now = Date.now,
-  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null, pvp = null,
+  stream = new Stream({ now }), audience = new Audience({ now }), montages = null, clips = null, pvp = null, wishes = new Wishes({ now }),
   votes = new Votes({ now }), comments = new Comments({ now }), chat = new Chat({ now }), holdMs = HOLD_MS, tickMs = 250, mp4ChunkBytes = MP4_CHUNK_BYTES, log = () => {},
 }) {
   const files = loadFiles(publicDir);
@@ -333,11 +334,37 @@ export function createCamServer({
     }
   }
 
+  /** Owner & PC bridge endpoints for montage viewer suggestions (strictly behind PC bearer token). */
+  async function handWishes(req, res, path) {
+    if (path === "wishes" && req.method === "GET") return json(res, 200, wishes.snapshot());
+    const delMatch = /^wishes\/([0-9a-f]{32})$/.exec(path);
+    if (delMatch && req.method === "DELETE") {
+      return (await wishes.remove(delMatch[1])) ? json(res, 200, { removed: delMatch[1] }) : json(res, 404, { error: "not found" });
+    }
+    if (req.method !== "POST") throw new HttpError(404, "not found");
+    const body = (await readJson(req, MAX_STATUS)) ?? {};
+    if (path === "wishes/settings") return json(res, 200, { enabled: await wishes.setEnabled(body.enabled) });
+    if (path === "wishes/take") return json(res, 200, await wishes.take(body));
+    if (path === "wishes/montage-title") {
+      if (!Number.isInteger(body.number) || body.number < 1) throw new HttpError(400, "bad montage number");
+      await wishes.recordMontageTitle(body.number, body.title, body.ids);
+      return json(res, 200, { ok: true });
+    }
+    const actMatch = /^wishes\/([0-9a-f]{32})\/(remove|clear-name|approve|reject)$/.exec(path);
+    if (!actMatch) throw new HttpError(404, "not found");
+    const [, id, act] = actMatch;
+    const ok = act === "remove" ? await wishes.remove(id)
+      : act === "clear-name" ? await wishes.clearName(id)
+        : await wishes.decidePermanent(id, act === "approve");
+    return ok ? json(res, 200, { ok: true }) : json(res, 404, { error: "not found" });
+  }
+
   async function ingest(req, res, path, query) {
     if (!isPc(req.headers.authorization)) throw new HttpError(401, "no");
     if (req.method === "GET" && path === "wanted") return wanted(res, query.get("known") === "1");
     if (/^(?:clips|montages)(?:\/|$)/.test(path)) return takeVideo(req, res, path, query);
     if (path.startsWith("comments")) return handComments(req, res, path);
+    if (path === "wishes" || path.startsWith("wishes/")) return handWishes(req, res, path);
     if (req.method !== "POST") throw new HttpError(404, "not found");
     pc.seen = now();
     if (path === "init") {
@@ -459,7 +486,7 @@ export function createCamServer({
     if (path === "login") return posts ? login(req, res) : send(res, 303, "", { Location: `${base}/` });
     if (path === "logout" && posts) return send(res, 303, "", { Location: `${base}/`, "Set-Cookie": cookieHeader("", 0) });
     // A closing page says goodbye with a beacon, and that is always a POST.
-    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && ["state", "vote", "comments", "chat"].includes(path))) throw new HttpError(405, "not allowed");
+    if (req.method !== "GET" && req.method !== "HEAD" && !(posts && ["state", "vote", "comments", "chat", "wishes"].includes(path))) throw new HttpError(405, "not allowed");
     if (path.startsWith("assets/")) return file(req, res, path.slice(7));
     const viewer = gate.viewer(cookieOf(req));
     if (path === "") return viewer ? page(res, 200, watchPage) : askPassword(res, 200, "");
@@ -467,13 +494,18 @@ export function createCamServer({
     if (!viewer) throw new HttpError(401, "password needed");
     if (path === "state") return state(res, url.searchParams, viewer);
     if (path === "comments") return comment(req, res, viewer);
+    if (path === "wishes.json") return json(res, 200, wishes.snapshot());
+    if (path === "wishes" && posts) {
+      const result = await wishes.add(viewer, (await readJson(req, MAX_NOTE)) ?? {});
+      return json(res, result.status, { ok: result.ok, verdict: result.verdict, reason: result.reason, message: result.message, wish: result.wish ?? null });
+    }
     if (path === "chat") return talk(req, res, viewer, url.searchParams);
     if (path === "vote" && posts) return vote(req, res, viewer);
     if (path.startsWith("live/")) return live(res, path.slice(5));
     if (path === "montages.json") {
       const serverWarn = await montages?.serverDiskWarning();
       const diskWarning = [montages?.footage?.diskWarning, serverWarn].filter(Boolean).join(" · ");
-      return json(res, 200, { montages: montages?.list ?? [], clips: clips?.list ?? [], footage: montages?.footage ?? null, ...(diskWarning && { diskWarning }) });
+      return json(res, 200, { montages: wishes.decorateMontages(montages?.list ?? []), clips: clips?.list ?? [], footage: montages?.footage ?? null, ...(diskWarning && { diskWarning }) });
     }
     if (path === "pvp.json") return json(res, 200, { fights: (pvp?.list ?? []).map(withLiveClip) });
     if (path.startsWith("montages/")) return video(req, res, "montages", path.slice(9));
