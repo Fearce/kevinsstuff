@@ -56,7 +56,8 @@ test("wishes endpoints require auth and keep owner controls strictly behind PC t
   const snap = await (await get("/wishes.json", { headers: { cookie } })).json();
   assert.equal(snap.enabled, true);
   assert.equal(snap.titles["7"], OLD_MONTAGE_TITLES[7]);
-  assert.ok(snap.pending.length >= 2, "historical suggestions seeded for Kevin");
+  assert.ok(snap.pending.some((w) => w.id === "e181adb0f4870dfe43aa97560d81a411"), "Mikkel's permanent request stays pending");
+  assert.ok(!snap.pending.some((w) => w.by === "Anders"), "Anders's harmless requests do not block on approval");
 
   // Viewer cookie MUST NOT be able to disable, delete, or approve.
   for (const [method, path] of [
@@ -89,9 +90,29 @@ test("full lifecycle: submit, block abuse/injection, fair take, expiry, credits,
     assert.equal(r.status, 400, bad);
   }
 
+  // Harmless custom generated tracks and playful friend banter proceed automatically
+  const danish = await (await submit(cookieA, { name: "Anders", text: "Generate a Danish-lyrics background track for the next montage" })).json();
+  assert.equal(danish.verdict, "accepted");
+  assert.equal(danish.wish.settings.music, "danish");
+  assert.ok(danish.wish.flags.includes("custom_music"));
+
+  const banter = await (await submit(cookieB, { name: "Anders", text: "Danish lyrics joking about being superior to 'Patrick'" })).json();
+  assert.equal(banter.verdict, "accepted");
+  assert.equal(banter.wish.settings.music, "danish");
+  assert.ok(banter.wish.flags.includes("friendly_banter"));
+
+  const plainBanter = await (await submit(cookieB, { name: "Anders", text: "song lyrics about being superior to patrick" })).json();
+  assert.equal(plainBanter.verdict, "accepted");
+  assert.ok(plainBanter.wish.flags.includes("friendly_banter"));
+
   // Permanent suggestion goes to Kevin's approval queue
   const perm = await (await submit(cookieA, { name: "Sam", text: "make every montage forever noir" })).json();
   assert.equal(perm.verdict, "pending_approval");
+
+  // Clear viewer queues so later fair-take assertions start fresh
+  await get(`/ingest/wishes/${danish.wish.id}/remove`, { method: "POST", headers: pc, body: "{}" });
+  await get(`/ingest/wishes/${banter.wish.id}/remove`, { method: "POST", headers: pc, body: "{}" });
+  await get(`/ingest/wishes/${plainBanter.wish.id}/remove`, { method: "POST", headers: pc, body: "{}" });
 
   // Normal 2-montage wish from A + silly 1-montage wish from B
   const aWish = await (await submit(cookieA, { name: "Alex", text: "clutch metal montage", duration: 2, settings: { title: "Zero HP Heroes" } })).json();

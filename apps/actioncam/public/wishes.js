@@ -142,7 +142,7 @@
       "p",
       "wish-note",
       data.enabled
-        ? "Accepted automatically for the next 1–2 montages only, then defaults return. Permanent changes need Kevin's approval. Suggestions only adjust safe montage settings — never bots, code, or links."
+        ? "Harmless requests (including custom tracks and playful banter) are accepted automatically for the next 1–2 montages only, then defaults return. Permanent changes need Kevin's approval. Suggestions only adjust safe montage settings — never bots, code, or links."
         : "Viewer suggestions are currently switched off by Kevin.",
     );
 

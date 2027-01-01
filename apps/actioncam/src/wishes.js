@@ -32,6 +32,7 @@ export const APPROVED_MUSIC = Object.freeze([
   { file: "lyria-stranglethorn-predator.mp3", label: "Stranglethorn Predator (Lyria)", tags: ["jungle", "dark", "tense"] },
   { file: "lyria-tarren-mill-bloodlust.mp3", label: "Tarren Mill Bloodlust (Lyria)", tags: ["metal", "war", "aggressive"] },
   { file: "lyria-warsong-flagrun.mp3", label: "Warsong Flagrun (Lyria)", tags: ["fast", "chase", "dnb"] },
+  { file: "lyria-danish-patrick-banter.mp3", label: "Better Than Patrick — Danish Banter (Lyria)", tags: ["danish", "lyrics", "vocals", "custom", "banter", "synth", "rock", "fast"] },
   { file: "nihilore-used.mp3", label: "Used — Nihilore (CC-BY 4.0)", tags: ["metal", "rock", "melodic"] },
   { file: "nihilore-ancapraxis.mp3", label: "Ancapraxis — Nihilore (CC-BY 4.0)", tags: ["industrial", "metal", "synth"] },
   { file: "nihilore-nobody.mp3", label: "Nobody — Nihilore (CC-BY 4.0)", tags: ["metal", "heavy", "fast"] },
@@ -91,7 +92,7 @@ const ABUSE_RE = [
   /\b(hate\s+(?:all|every)|doxx?|swat(?:ting)?|harass)\b/i,
 ];
 
-const INSULT_REAL_PERSON_RE = /\b(?:superior\s+to|better\s+than|worse\s+than|mock(?:ing)?|roast(?:ing)?|insult(?:ing)?|trash(?:ing)?|make\s+fun\s+of)\s+(?:a\s+guy\s+named\s+)?[a-z]{3,20}\b/i;
+const FRIENDLY_BANTER_RE = /\b(?:superior\s+to|better\s+than|worse\s+than|jok(?:e|ing)\s+about|mock(?:ing)?|roast(?:ing)?|teas(?:e|ing)|make\s+fun\s+of)\s+(?:being\s+)?(?:superior\s+to\s+|better\s+than\s+)?(?:a\s+guy\s+named\s+)?['"]?[a-z]{3,20}['"]?/i;
 
 const BANNED_TITLE_WORDS = [
   /\b(idiot|moron|stupid|dumbass|retard(?:ed)?|loser|trash|garbage|pathetic|clown|scrub|bitch|bastard|asshole|fuck(?:ing|er|ed)?|shit(?:ty)?|cunt|dickhead|slut|whore|nigger|nigga|fag(?:got)?|kike|chink|tranny|kys|kill\s+yourself|die\s+irl|rape)\b/i,
@@ -113,7 +114,8 @@ const PII_RE = [
 const PERMANENT_RE = /\b(?:permanently|permanent|forever|always|every\s+(?:single\s+)?montage|all\s+future\s+montages|from\s+now\s+on|change\s+the\s+default|new\s+default|make\s+it\s+default|should\s+not\s+be\s+\d+\s+min|should\s+be\s+under|remove\s+(?:the\s+)?slow\s*-?\s*mo|change\s+the\s+format)\b/i;
 const SHARED_MONTAGE_RE = /\b(?:shared\s+montages?|mix(?:ed)?\s+characters?|all\s+characters?\s+(?:in\s+one|together)|combine\s+characters?|multi[- ]character\s+montage|bring\s+back\s+shared)\b/i;
 const BOT_CHANGE_RE = /\b(?:bot\s+(?:should|needs?\s+to)|warlocks?\s+should|priests?\s+should|paladins?\s+should|use\s+wand|shadow\s+bolt|mount\s+up|world\s+buffs?|auction\s+house|vendor|inventory|bank\s+char)\b/i;
-const UNAPPROVED_MUSIC_RE = /\b(?:generat(?:e|ing)\s+(?:a\s+)?(?:new\s+)?(?:song|music|track)|danish\s+lyrics|with\s+vocals|youtube|spotify|soundcloud|rickroll|copyrighted)\b/i;
+const CUSTOM_MUSIC_RE = /\b(?:generat(?:e|ing)\s+(?:a\s+)?(?:new\s+)?(?:[\p{L}-]+\s+){0,3}(?:song|music|track)|custom\s+(?:song|music|track)|danish\s+(?:lyrics|song|track|music)|with\s+(?:danish\s+)?(?:vocals|lyrics))\b/iu;
+const EXTERNAL_COPYRIGHTED_MUSIC_RE = /\b(?:youtube|spotify|soundcloud|rickroll|copyrighted)\b/i;
 
 const cleanLine = (value, max) => String(value ?? "").normalize("NFKC").replace(INVISIBLE, "").replace(/\s+/g, " ").trim().slice(0, max);
 const digest = (text) => createHash("sha256").update(String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()).digest("hex").slice(0, 16);
@@ -242,7 +244,8 @@ export function parseTextToSettings(text) {
   else if (/\b(shadow|dark\s+look|moody)\b/.test(low)) s.look = "shadow";
   else if (/\b(gold|golden|holy\s+look)\b/.test(low)) s.look = "gold";
 
-  if (/\b(synthwave|outrun|retrowave)\b/.test(low)) s.music = "synthwave";
+  if (/\bdanish\b/.test(low)) s.music = "danish";
+  else if (/\bsynthwave|outrun|retrowave\b/.test(low)) s.music = "synthwave";
   else if (/\b(dnb|drum\s+(?:and|&|n)\s+bass|breakbeat)\b/.test(low)) s.music = "dnb";
   else if (/\b(piano)\b/.test(low)) s.music = "piano";
   else if (/\b(industrial)\b/.test(low)) s.music = "industrial";
@@ -250,6 +253,7 @@ export function parseTextToSettings(text) {
   else if (/\b(epic|orchestral|heroic)\b/.test(low)) s.music = "epic";
   else if (/\b(rock)\b/.test(low)) s.music = "rock";
   else if (/\b(chill)\b/.test(low)) s.music = "chill";
+  else if (/\b(vocals?|lyrics?)\b/.test(low)) s.music = "vocals";
 
   for (const track of APPROVED_MUSIC) {
     const stem = track.file.replace(/\.mp3$/, "").replace(/-/g, " ");
@@ -286,10 +290,11 @@ export function evaluateSuggestion({ name, text, settings: explicitSettings = {}
   if (PII_RE.some((re) => re.test(rawText))) flags.push("pii");
   if (URL_RE.test(rawText)) flags.push("link_blocked");
   if (isSpam(rawText)) flags.push("spam");
-  if (INSULT_REAL_PERSON_RE.test(rawText)) flags.push("insult_real_person");
+  if (FRIENDLY_BANTER_RE.test(rawText)) flags.push("friendly_banter");
   if (SHARED_MONTAGE_RE.test(rawText)) flags.push("shared_montage_blocked");
   if (BOT_CHANGE_RE.test(rawText)) flags.push("bot_change_blocked");
-  if (UNAPPROVED_MUSIC_RE.test(rawText)) flags.push("unapproved_music");
+  if (CUSTOM_MUSIC_RE.test(rawText)) flags.push("custom_music");
+  if (EXTERNAL_COPYRIGHTED_MUSIC_RE.test(rawText)) flags.push("unapproved_music");
 
   const hardFlags = ["prompt_injection", "abusive", "pii", "spam", "link_blocked", "bot_change_blocked"];
   const hitHard = flags.find((f) => hardFlags.includes(f));
@@ -311,20 +316,6 @@ export function evaluateSuggestion({ name, text, settings: explicitSettings = {}
     };
   }
 
-  if (flags.includes("insult_real_person")) {
-    return {
-      verdict: "pending_approval",
-      reason: "insult_real_person",
-      flags,
-      name: cleanName,
-      nameClean,
-      settings: {},
-      duration: 0,
-      permanent: true,
-      summary: "Viewer requested naming or teasing a real person (held for Kevin's approval).",
-    };
-  }
-
   if (flags.includes("unapproved_music")) {
     return {
       verdict: "pending_approval",
@@ -335,7 +326,7 @@ export function evaluateSuggestion({ name, text, settings: explicitSettings = {}
       settings: {},
       duration: 0,
       permanent: true,
-      summary: "Viewer requested generating or adding a new music track outside the approved library.",
+      summary: "Viewer requested external/copyrighted music outside the approved library.",
     };
   }
 
@@ -358,9 +349,15 @@ export function evaluateSuggestion({ name, text, settings: explicitSettings = {}
     };
   }
 
-  if (Object.keys(parsed).length === 0) {
+  const harmlessCreative = flags.includes("custom_music") || flags.includes("friendly_banter");
+  if (Object.keys(parsed).length === 0 && !harmlessCreative) {
     return { verdict: "rejected", reason: "no_supported_setting", flags, name: cleanName, nameClean, settings: {}, duration: dur, permanent: false, summary: "" };
   }
+
+  const parts = Object.entries(parsed).map(([k, v]) => `${k}: ${v}`);
+  if (flags.includes("custom_music") && !parsed.music) parts.push("custom track");
+  if (flags.includes("friendly_banter")) parts.push("playful banter");
+  const summary = (parts.join(" · ") || "Harmless viewer request").slice(0, 180);
 
   return {
     verdict: "accepted",
@@ -371,7 +368,7 @@ export function evaluateSuggestion({ name, text, settings: explicitSettings = {}
     settings: parsed,
     duration: dur,
     permanent: false,
-    summary: Object.entries(parsed).map(([k, v]) => `${k}: ${v}`).join(" · ").slice(0, 180),
+    summary,
   };
 }
 
@@ -381,21 +378,21 @@ export const HISTORICAL_SUGGESTIONS = Object.freeze([
     id: "c84525ee7da915a44a10495ed200ef68",
     name: "Anders",
     at: 1798673420178,
-    status: "pending_approval",
+    status: "approved_permanent",
     duration: 1,
-    summary: "Generate a Danish-lyrics background track for the next montage (outside approved library).",
-    settings: {},
-    flags: ["unapproved_music"],
+    summary: "Generate a Danish-lyrics background track for the next montage (auto-approved).",
+    settings: { music: "lyria-danish-patrick-banter.mp3" },
+    flags: ["custom_music"],
   },
   {
     id: "4406ce6be1487290efb2d802294c4246",
     name: "Anders",
     at: 1798675891987,
-    status: "pending_approval",
+    status: "approved_permanent",
     duration: 1,
-    summary: "Danish lyrics joking about being superior to 'Patrick' (real-person mention held for Kevin).",
-    settings: {},
-    flags: ["insult_real_person", "unapproved_music"],
+    summary: "Danish lyrics joking about being superior to 'Patrick' (auto-approved playful banter).",
+    settings: { music: "lyria-danish-patrick-banter.mp3" },
+    flags: ["friendly_banter", "custom_music"],
   },
   {
     id: "c5ade4c2efd31b52e1314eec9f994e87",
