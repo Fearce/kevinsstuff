@@ -403,6 +403,33 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 .pvp-clip-reason.pending { color: var(--gold); background: var(--gold-soft); border: 1px solid rgb(255 204 92 / .28); }
 .pvp-missing-alert { margin-top: 12px; padding: 8px 12px; font-size: 17px; color: #ffb4ad; background: rgb(224 72 63 / .12); border: 1px solid rgb(224 72 63 / .38); border-radius: 7px; }
 
+/* 1–60 class leveling pace */
+.pace-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 12px; }
+.pace-goal-pill { display: inline-flex; align-items: center; padding: 1px 10px 2px; font-size: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); background: var(--gold-soft); border: 1px solid rgb(255 204 92 / .32); border-radius: 99px; font-variant-numeric: tabular-nums; }
+.pace-stamp { font-size: 17px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.pace-lead { margin-top: 8px; max-width: 72ch; font-size: 18px; color: var(--ash); }
+.pace-table td.pace-class .pace-class-inner { display: inline-flex; align-items: center; gap: 8px; }
+.pace-table .pace-face { width: 22px; height: 22px; flex: none; }
+.pace-table td.pace-class strong { display: inline; font-size: 21px; }
+.pace-table td.pace-proj { min-width: 240px; }
+.pace-bar { display: flex; flex-direction: column; gap: 5px; }
+.pace-track { position: relative; height: 10px; border-radius: 99px; background: rgb(255 255 255 / .07); overflow: visible; }
+.pace-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+.pace-fill.is-offline { background: rgb(255 255 255 / .14); }
+.pace-fill.is-live { background: var(--cls, var(--gold)); box-shadow: 0 0 10px color-mix(in srgb, var(--cls, var(--gold)) 38%, transparent); }
+.pace-fill.is-live.is-over { background: linear-gradient(90deg, var(--cls, var(--gold)), var(--blood)); }
+.pace-goal { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--gold); opacity: .9; border-radius: 1px; z-index: 2; }
+.pace-bar-meta { display: flex; align-items: baseline; gap: 8px; line-height: 1.15; }
+.pace-table strong.pace-hours { display: inline; font-size: 19px; font-variant-numeric: tabular-nums; color: var(--bone); }
+.pace-table strong.pace-hours.ok { color: var(--hp); }
+.pace-table strong.pace-hours.over { color: #ff9c94; }
+.pace-table strong.pace-hours.unmeasured { color: var(--ash); }
+.pace-src { font-size: 15px; color: var(--dim); }
+.pace-table td.pace-num { font-variant-numeric: tabular-nums; color: var(--ash); font-size: 18px; }
+.pace-table td.pace-note { white-space: normal; font-size: 17px; color: var(--ash); line-height: 1.25; }
+.pace-table th:last-child { text-align: left; }
+.pace-foot { margin-top: 12px; max-width: 82ch; font-size: 16px; color: var(--dim); line-height: 1.35; }
+
 /* One montage or clip */
 .reel header > a { margin-left: auto; text-decoration: none; }
 .fights { margin: 16px 0 0; padding: 0; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -517,6 +544,15 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
   .pvp-table tbody tr:has(.pvp-clip-reason) .pvp-clip-reason { display: block; max-width: none; white-space: normal; line-height: 1.28; padding: 4px 9px; text-align: left; }
   .pvp-clip-reason { max-width: 190px; font-size: 14px; }
   .pvp-clip { padding: 4px 12px 5px; font-size: 18px; }
+
+  /* Mobile 1–60 pace cards */
+  .pace-table tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "class off" "proj proj" "note note"; gap: 6px 10px; border-left: 3px solid var(--cls, var(--line-hi)); }
+  .pace-table td.pace-class { grid-area: class; }
+  .pace-table td.pace-proj { grid-area: proj; min-width: 0; }
+  .pace-table td.pace-dec { display: none; }
+  .pace-table td.pace-off { grid-area: off; justify-self: end; font-size: 16px; color: var(--dim); }
+  .pace-table td.pace-off::before { content: "Plan "; }
+  .pace-table td.pace-note { grid-area: note; font-size: 16px; color: var(--ash); }
 }
 @media (max-width: 375px) {
   .stage header { gap: 6px; padding: 0 10px; font-size: 17px; }
