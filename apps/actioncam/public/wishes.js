@@ -23,9 +23,10 @@
   };
 
   const creditsFor = (number, m) => {
-    if (Array.isArray(m?.wishesUsed) && m.wishesUsed.length > 0) return m.wishesUsed;
+    if (m) return Array.isArray(m.wishesUsed) ? m.wishesUsed : [];
     const meta = data?.montageMeta?.[String(number)];
-    return Array.isArray(meta?.credits) ? meta.credits : [];
+    if (!meta || meta.applied === false) return [];
+    return Array.isArray(meta.credits) ? meta.credits : [];
   };
 
   function enhanceMontageShelf() {

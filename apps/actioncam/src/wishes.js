@@ -530,6 +530,10 @@ export class Wishes {
   #publicMeta() {
     const out = {};
     for (const [mnum, meta] of Object.entries(this.#state.montageMeta)) {
+      if (meta?.applied === false) {
+        out[mnum] = { title: meta.title ?? OLD_MONTAGE_TITLES[Number(mnum)] ?? "", credits: [], applied: false };
+        continue;
+      }
       const credits = (meta.credits ?? []).map((c) => {
         const w = this.#state.wishes.find((item) => item.id === c.id);
         return {
@@ -545,7 +549,7 @@ export class Wishes {
     return out;
   }
 
-  /** Attaches viewer-facing `title` and `wishesUsed` credits to a montage list without altering numbers or links. */
+  /** Attaches viewer-facing `title` and `wishesUsed` credits strictly for wishes published as applied on the montage. */
   decorateMontages(list) {
     return (Array.isArray(list) ? list : []).map((montage) => {
       const key = String(montage.number);
@@ -566,7 +570,7 @@ export class Wishes {
         });
       };
       for (const id of Array.isArray(montage.wishes) ? montage.wishes : []) addFromId(id);
-      for (const c of meta?.credits ?? []) addFromId(c.id, c);
+      if (meta?.applied === false) return { ...montage, ...(title ? { title } : {}) };
       return { ...montage, ...(title ? { title } : {}), ...(credits.length ? { wishesUsed: credits } : {}) };
     });
   }
@@ -679,9 +683,67 @@ export class Wishes {
     this.#state.viewerLastServed[chosen.viewer] = this.#now();
     const settings = cleanSettings(chosen.settings);
     const credits = [{ id: chosen.id, by: chosen.nameClean ? chosen.name : "Anonymous viewer", summary: chosen.summary, duration: chosen.duration, remainingAfter: chosen.remaining }];
-    if (key) this.#state.montageMeta[key] = { ...(this.#state.montageMeta[key] ?? {}), ids: [chosen.id], settings, credits };
+    if (key) this.#state.montageMeta[key] = { ...(this.#state.montageMeta[key] ?? {}), ids: [chosen.id], settings, credits, applied: false };
     await this.#changed();
     return { settings, ids: [chosen.id], credits };
+  }
+
+  /** Marks claimed wishes as genuinely applied to the published montage. */
+  async confirm(number, wishIds = []) {
+    if (!Number.isInteger(number) || number < 1) return false;
+    const key = String(number);
+    const existing = this.#state.montageMeta[key] ?? {};
+    const validIds = Array.isArray(wishIds) ? wishIds.filter((id) => ID_RE.test(id)).slice(0, 3) : existing.ids ?? [];
+    if (validIds.length === 0) return false;
+    const credits = validIds.map((id) => {
+      const w = this.#state.wishes.find((item) => item.id === id);
+      return w ? { id: w.id, by: w.nameClean ? w.name : "Anonymous viewer", summary: w.summary, duration: w.duration, remainingAfter: w.remaining } : null;
+    }).filter(Boolean);
+    this.#state.montageMeta[key] = { ...existing, ids: validIds, credits, applied: credits.length > 0 };
+    await this.#changed();
+    return credits.length > 0;
+  }
+
+  /** Releases unapplied/failed wish claims for a montage, restoring remaining count and clearing credit metadata. */
+  async release(number, wishIds = null) {
+    if (!Number.isInteger(number) || number < 1) return { released: [] };
+    const key = String(number);
+    const existing = this.#state.montageMeta[key] ?? {};
+    const targetIds = Array.isArray(wishIds) && wishIds.length > 0
+      ? wishIds.filter((id) => ID_RE.test(id))
+      : Array.isArray(existing.ids) ? [...existing.ids] : [];
+    if (targetIds.length === 0) return { released: [] };
+    const released = [];
+    let changed = false;
+    for (const id of targetIds) {
+      const w = this.#state.wishes.find((item) => item.id === id);
+      const inMeta = Array.isArray(existing.ids) && existing.ids.includes(id);
+      const inUsed = Boolean(w && Array.isArray(w.usedIn) && w.usedIn.includes(number));
+      if (!inMeta && !inUsed) continue;
+      if (w) {
+        if (inUsed) {
+          w.usedIn = w.usedIn.filter((n) => n !== number);
+          const cap = Number.isInteger(w.duration) && w.duration > 0 ? w.duration : 1;
+          w.remaining = Math.min(cap, (Number.isInteger(w.remaining) ? w.remaining : 0) + 1);
+          if (w.status === "expired" && w.remaining > 0) w.status = "queued";
+        }
+        released.push(id);
+      }
+      changed = true;
+    }
+    if (existing.ids || existing.credits) {
+      const leftIds = (existing.ids ?? []).filter((id) => !targetIds.includes(id));
+      const leftCredits = (existing.credits ?? []).filter((c) => !targetIds.includes(c.id));
+      this.#state.montageMeta[key] = {
+        ...existing,
+        ids: leftIds,
+        credits: leftCredits,
+        applied: leftCredits.length > 0 ? existing.applied : false,
+      };
+      changed = true;
+    }
+    if (changed) await this.#changed();
+    return { released };
   }
 
   async recordMontageTitle(number, title, wishIds = []) {
@@ -693,7 +755,7 @@ export class Wishes {
       const w = this.#state.wishes.find((item) => item.id === id);
       return w ? { id: w.id, by: w.nameClean ? w.name : "Anonymous viewer", summary: w.summary, duration: w.duration, remainingAfter: w.remaining } : null;
     }).filter(Boolean);
-    this.#state.montageMeta[key] = { ...existing, ...(clean ? { title: clean } : {}), ids: validIds, credits };
+    this.#state.montageMeta[key] = { ...existing, ...(clean ? { title: clean } : {}), ids: validIds, credits, applied: credits.length > 0 };
     await this.#changed();
     return true;
   }

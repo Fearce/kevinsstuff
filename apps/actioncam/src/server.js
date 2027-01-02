@@ -345,6 +345,14 @@ export function createCamServer({
     const body = (await readJson(req, MAX_STATUS)) ?? {};
     if (path === "wishes/settings") return json(res, 200, { enabled: await wishes.setEnabled(body.enabled) });
     if (path === "wishes/take") return json(res, 200, await wishes.take(body));
+    if (path === "wishes/confirm") {
+      if (!Number.isInteger(body.number) || body.number < 1) throw new HttpError(400, "bad montage number");
+      return json(res, 200, { ok: await wishes.confirm(body.number, body.ids) });
+    }
+    if (path === "wishes/release") {
+      if (!Number.isInteger(body.number) || body.number < 1) throw new HttpError(400, "bad montage number");
+      return json(res, 200, await wishes.release(body.number, body.ids));
+    }
     if (path === "wishes/owner") {
       const resOwner = await wishes.addOwner(body);
       return json(res, resOwner.status, resOwner);
@@ -354,9 +362,14 @@ export function createCamServer({
       await wishes.recordMontageTitle(body.number, body.title, body.ids);
       return json(res, 200, { ok: true });
     }
-    const actMatch = /^wishes\/([0-9a-f]{32})\/(remove|clear-name|approve|reject)$/.exec(path);
+    const actMatch = /^wishes\/([0-9a-f]{32})\/(remove|clear-name|approve|reject|release)$/.exec(path);
     if (!actMatch) throw new HttpError(404, "not found");
     const [, id, act] = actMatch;
+    if (act === "release") {
+      if (!Number.isInteger(body.number) || body.number < 1) throw new HttpError(400, "bad montage number");
+      const out = await wishes.release(body.number, [id]);
+      return out.released.length > 0 ? json(res, 200, { ok: true, ...out }) : json(res, 404, { error: "not found" });
+    }
     const ok = act === "remove" ? await wishes.remove(id)
       : act === "clear-name" ? await wishes.clearName(id)
         : await wishes.decidePermanent(id, act === "approve");

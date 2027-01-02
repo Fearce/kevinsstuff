@@ -208,3 +208,65 @@ test("owner priority wishes jump ahead of viewer queue and reject viewer cookies
   const second = await (await get("/ingest/wishes/take", { method: "POST", headers: { ...pc, "content-type": "application/json" }, body: JSON.stringify({ character: "Mage Misha", class: "Mage", lane: "A" }) })).json();
   assert.deepEqual(second.ids, [v.wish.id]);
 });
+
+test("unapplied claimed wishes are never badged and release restores queue status idempotently", async () => {
+  const cookie = await signIn();
+  const submitted = await (await get("/wishes", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ name: "Anders", text: "Danish lyrics banter", settings: { music: "lyria-danish-patrick-banter.mp3" }, duration: 1 }),
+  })).json();
+  assert.equal(submitted.verdict, "accepted");
+  const wishId = submitted.wish.id;
+
+  // Claiming for montage 12 reserves the wish as applied=false — no public credit yet
+  const claim = await (await get("/ingest/wishes/take", {
+    method: "POST",
+    headers: { ...pc, "content-type": "application/json" },
+    body: JSON.stringify({ character: "Locky Shamsy", class: "Warlock", lane: "D", number: 12 }),
+  })).json();
+  assert.deepEqual(claim.ids, [wishId]);
+
+  const snapClaimed = await (await get("/wishes.json", { headers: { cookie } })).json();
+  assert.equal(snapClaimed.montageMeta["12"].applied, false);
+  assert.deepEqual(snapClaimed.montageMeta["12"].credits, []);
+
+  // Even if stale metadata existed or montage.wishes lacks the id, decorateMontages refuses to badge it
+  const store = await new Wishes({ file: join(folder, "wishes.json"), now: () => clock }).open();
+  assert.equal(store.decorateMontages([{ number: 12, character: "Locky Shamsy", part: 2, fights: [] }])[0].wishesUsed, undefined);
+  assert.equal(store.decorateMontages([{ number: 12, character: "Locky Shamsy", part: 2, wishes: [wishId], fights: [] }])[0].wishesUsed, undefined);
+
+  // Release requires PC token and restores queued status + remaining=1 idempotently
+  assert.equal((await get("/ingest/wishes/release", { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ number: 12, ids: [wishId] }) })).status, 401);
+  const rel1 = await (await get("/ingest/wishes/release", { method: "POST", headers: { ...pc, "content-type": "application/json" }, body: JSON.stringify({ number: 12, ids: [wishId] }) })).json();
+  assert.deepEqual(rel1.released, [wishId]);
+  const rel2 = await (await get("/ingest/wishes/release", { method: "POST", headers: { ...pc, "content-type": "application/json" }, body: JSON.stringify({ number: 12, ids: [wishId] }) })).json();
+  assert.deepEqual(rel2.released, []);
+
+  const snapAfter = await (await get("/wishes.json", { headers: { cookie } })).json();
+  const restored = snapAfter.queue.find((w) => w.id === wishId);
+  assert.ok(restored, "released wish is back in queue");
+  assert.equal(restored.remaining, 1);
+  assert.deepEqual(restored.usedIn, []);
+
+  // Re-claiming for montage 13 and confirming marks applied=true and enables credit on montage 13
+  const claim13 = await (await get("/ingest/wishes/take", {
+    method: "POST",
+    headers: { ...pc, "content-type": "application/json" },
+    body: JSON.stringify({ character: "Locky Shamsy", class: "Warlock", lane: "D", number: 13 }),
+  })).json();
+  assert.deepEqual(claim13.ids, [wishId]);
+  const conf = await (await get("/ingest/wishes/confirm", {
+    method: "POST",
+    headers: { ...pc, "content-type": "application/json" },
+    body: JSON.stringify({ number: 13, ids: [wishId] }),
+  })).json();
+  assert.equal(conf.ok, true);
+
+  const store2 = await new Wishes({ file: join(folder, "wishes.json"), now: () => clock }).open();
+  const [m13] = store2.decorateMontages([{ number: 13, character: "Locky Shamsy", part: 3, wishes: [wishId], fights: [] }]);
+  assert.equal(m13.wishesUsed[0].by, "Anders");
+  // Montage 12 still never gets credited even if an old object carried wishes=[wishId]
+  const [m12] = store2.decorateMontages([{ number: 12, character: "Locky Shamsy", part: 2, wishes: [wishId], fights: [] }]);
+  assert.equal(m12.wishesUsed, undefined);
+});
